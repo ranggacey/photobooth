@@ -21,21 +21,22 @@
   const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 
   // =========================================================================
-  // 12 Crisp Square (1:1) Editorial Frames — No Ovals, Circles, or Arches
+  // 10 Authentic Photobooth Frames:
+  // Twin-Strip (2 Separate 2R Strips side-by-side: Kiri & Kanan) + Single 2R Strips
   // =========================================================================
   const LAYOUTS = [
-    { id: "grid4", label: "Classic Square IV", slots: 4, desc: "2x2 1:1 grid + double gold hairline" },
-    { id: "vintage4", label: "Archival Mat IV", slots: 4, desc: "Museum beveled double-gold mat" },
-    { id: "polaroid4", label: "Sunlit Polaroids", slots: 4, desc: "Gingham linen + tilted 1:1 prints" },
-    { id: "postage4", label: "Porcelain Stamps IV", slots: 4, desc: "Perforated 2x2 vintage stamp sheet" },
-    { id: "checker4", label: "Editorial Offset IV", slots: 4, desc: "Staggered 1:1 square art sheet" },
-    { id: "magazine4", label: "Atelier Cover IV", slots: 4, desc: "Editorial masthead + 2x2 1:1 grid" },
-    { id: "ticket4", label: "Gallery Ticket IV", slots: 4, desc: "Notched stub + tear-off line" },
-    { id: "grid6", label: "Contact Sheet VI", slots: 6, desc: "3x2 1:1 square contact sheet" },
-    { id: "film6", label: "35mm Square Roll", slots: 6, desc: "2x3 pastel roll + square sprockets" },
-    { id: "postage6", label: "Stamp Sheet VI", slots: 6, desc: "2x3 perforated square stamp sheet" },
-    { id: "strip4", label: "Vertical 4-Cut 1:1", slots: 4, desc: "Slim 1x4 square vertical strip" },
-    { id: "duet2", label: "Editorial Duet II", slots: 2, desc: "2 diagonally stepped 1:1 squares" }
+    { id: "haechan4", label: "Haechan Fullsun 4-Cut", slots: 4, twin: false, desc: "4 square 1:1 • NCT Fullsun chibis" },
+    { id: "madison4", label: "Madison Beer 4-Cut", slots: 4, twin: false, desc: "4 square 1:1 • hand-drawn chibis" },
+    { id: "booth6", label: "Twin 6-Cut (2 Strips)", slots: 6, twin: true, desc: "2 separate strips • 3 left + 3 right" },
+    { id: "couple4", label: "Couple Twin 4-Cut", slots: 4, twin: true, desc: "2 identical strips (1 kiri, 1 kanan)" },
+    { id: "film6", label: "Twin 35mm Film (6)", slots: 6, twin: true, desc: "2 film strips • 3 left + 3 right" },
+    { id: "postage6", label: "Twin Stamps (6)", slots: 6, twin: true, desc: "2 perforated strips • 3 left + 3 right" },
+    { id: "music5", label: "Twin Music Mood (5)", slots: 5, twin: true, desc: "3 left + 2 right & Now Playing tile" },
+    { id: "stamp5", label: "Twin Exhibition (5)", slots: 5, twin: true, desc: "Cover tile + 2 left & 3 right" },
+    { id: "editorial4", label: "Twin Magazine (4)", slots: 4, twin: true, desc: "2 strips • 4 photos + 2 art tiles" },
+    { id: "strip3", label: "Single 2R 3-Cut", slots: 3, twin: false, desc: "1 vertical strip • 3 photos down" },
+    { id: "stamp3", label: "Single 2R Postage", slots: 3, twin: false, desc: "1 perforated strip • 3 photos down" },
+    { id: "strip4", label: "Single 2R 4-Cut", slots: 4, twin: false, desc: "1 slim Korean strip • 4 photos down" }
   ];
   const LAYOUT_MAP = Object.fromEntries(LAYOUTS.map((l) => [l.id, l]));
 
@@ -67,7 +68,8 @@
   // =========================================================================
   const state = {
     theme: "porcelain",
-    layout: "grid4",
+    layout: "booth6",
+    exportSide: "both", // "both" | "left" | "right"
     filter: "cream",
     captionFont: "editorial",
     showDate: true,
@@ -134,6 +136,13 @@
 
   const exportDialog = document.getElementById("exportDialog");
   const exportCanvas = document.getElementById("exportCanvas");
+  const filterDialog = document.getElementById("filterDialog");
+  const filterLiveBox = document.getElementById("filterLiveBox");
+  const filterPreviewVideo = document.getElementById("filterPreviewVideo");
+  const filterPreviewFallback = document.getElementById("filterPreviewFallback");
+  const filterModalBadge = document.getElementById("filterModalBadge");
+  const activeFilterDot = document.getElementById("activeFilterDot");
+  const activeFilterText = document.getElementById("activeFilterText");
   const toastStack = document.getElementById("toastStack");
 
   const now = new Date();
@@ -205,6 +214,7 @@
   document.getElementById("showDateToggle").addEventListener("change", (e) => {
     state.showDate = e.target.checked;
     stripDate.hidden = !state.showDate;
+    if (LAYOUT_MAP[state.layout]?.twin) renderPhotoSlots();
   });
 
   document.querySelectorAll("[data-font-pick]").forEach((btn) => {
@@ -214,6 +224,7 @@
       stripCaptionPreview.className = "print-caption";
       if (state.captionFont === "hand") stripCaptionPreview.classList.add("font-hand");
       if (state.captionFont === "mono") stripCaptionPreview.classList.add("font-mono");
+      if (LAYOUT_MAP[state.layout]?.twin) renderPhotoSlots();
     });
   });
 
@@ -420,13 +431,54 @@
     if (!l) return;
     state.layout = layoutKey;
     boothStrip.dataset.layout = layoutKey;
-    boothStrip.className = `art-print layout-${layoutKey}`;
+    boothStrip.className = `art-print layout-${layoutKey}${l.twin ? " is-twin-stage" : ""}`;
     hudFrameLabel.textContent = `${l.label} • ${l.slots} Shots`;
     frameCatalog.querySelectorAll("[data-layout-pick]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.layoutPick === layoutKey);
     });
+    const splitCard = document.getElementById("stripExportSelectorCard");
+    const modalSplit = document.getElementById("modalSplitRow");
+    if (splitCard) splitCard.hidden = !l.twin;
+    if (modalSplit) modalSplit.hidden = !l.twin;
+    if (!l.twin) setExportSide("both");
+    if (layoutKey === "haechan4") {
+      const hQuote = "you are my fullsun — hello future, shining bright";
+      stripCaptionInput.value = hQuote;
+      stripCaptionPreview.textContent = hQuote;
+      if (window.HAECHAN_ASSETS) {
+        const leftImg = document.getElementById("haechanChibiLeft");
+        const rightImg = document.getElementById("haechanChibiRight");
+        if (leftImg) leftImg.src = window.HAECHAN_ASSETS.chibiBear;
+        if (rightImg) rightImg.src = window.HAECHAN_ASSETS.chibiSun;
+      }
+    }
+    if (layoutKey === "madison4") {
+      const mQuote = "i wanna make you mine — sweet like cherry wine";
+      stripCaptionInput.value = mQuote;
+      stripCaptionPreview.textContent = mQuote;
+      if (window.MADISON_ASSETS) {
+        const leftImg = document.getElementById("madisonChibiLeft");
+        const rightImg = document.getElementById("madisonChibiRight");
+        if (leftImg) leftImg.src = window.MADISON_ASSETS.chibiVinyl;
+        if (rightImg) rightImg.src = window.MADISON_ASSETS.chibiMic;
+      }
+    }
     renderPhotoSlots();
   }
+
+  function setExportSide(side) {
+    state.exportSide = side;
+    document.querySelectorAll("[data-export-side]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.exportSide === side);
+    });
+    if (exportDialog.open) {
+      renderStripToCanvas(exportCanvas, 2.2);
+    }
+  }
+
+  document.querySelectorAll("[data-export-side]").forEach((btn) => {
+    btn.addEventListener("click", () => setExportSide(btn.dataset.exportSide));
+  });
 
   // =========================================================================
   // 16 Filters
@@ -455,15 +507,64 @@
     if (!preset) return;
     state.filter = filterKey;
     cameraVideo.style.filter = preset.css;
+    filterPreviewVideo.style.filter = preset.css;
+    filterPreviewFallback.style.filter = preset.css;
     hudFilterLabel.textContent = preset.label;
+    filterModalBadge.textContent = preset.label;
+    activeFilterText.textContent = preset.label;
+    activeFilterDot.style.background = preset.swatch;
     filterBar.querySelectorAll("[data-filter]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.filter === filterKey);
     });
     renderPhotoSlots();
   }
 
+  async function openFilterModal() {
+    filterLiveBox.classList.toggle("is-mirrored", state.mirrored);
+    if (!state.stream) {
+      await startCamera();
+    }
+    if (state.stream) {
+      filterPreviewVideo.srcObject = state.stream;
+      filterPreviewVideo.hidden = false;
+      filterPreviewFallback.hidden = true;
+    } else {
+      filterPreviewVideo.hidden = true;
+      const sample = getActivePhotoList()[0] || state.samplePhotos[0];
+      if (sample) {
+        filterPreviewFallback.src = sample;
+        filterPreviewFallback.hidden = false;
+      }
+    }
+    filterDialog.showModal();
+  }
+
+  document.getElementById("openFilterModalBtn").addEventListener("click", openFilterModal);
+  document.getElementById("closeFilterModalBtn").addEventListener("click", () => closeTopLayer(filterDialog));
+  document.getElementById("applyFilterBtn").addEventListener("click", () => closeTopLayer(filterDialog));
+  document.getElementById("resetFilterBtn").addEventListener("click", () => setFilter("raw"));
+
+  // Safari fallback for filterDialog light-dismiss
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    filterDialog.addEventListener("click", (event) => {
+      if (event.target !== filterDialog) return;
+      const rect = filterDialog.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) closeTopLayer(filterDialog);
+    });
+  }
+  filterDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeTopLayer(filterDialog);
+  });
+
   stripCaptionInput.addEventListener("input", () => {
     stripCaptionPreview.textContent = stripCaptionInput.value.trim() || "petals in afternoon light";
+    if (LAYOUT_MAP[state.layout]?.twin) renderPhotoSlots();
   });
 
   document.getElementById("mirrorToggle").addEventListener("change", (e) => {
@@ -490,49 +591,153 @@
     }
   }
 
+  function createFillerTile(kind) {
+    const div = document.createElement("div");
+    div.dataset.fillerKind = kind;
+    if (kind === "music") {
+      div.className = "booth-filler-tile";
+      div.innerHTML = `
+        <span class="filler-kicker">NOW PLAYING</span>
+        <span class="filler-serif">Afternoon<br/>Daydream</span>
+        <div class="filler-bars"><span style="height:8px"></span><span style="height:16px"></span><span style="height:11px"></span><span style="height:18px"></span><span style="height:9px"></span><span style="height:14px"></span></div>
+        <div class="filler-progress"></div>
+      `;
+    } else if (kind === "cover") {
+      div.className = "booth-filler-tile";
+      div.innerHTML = `
+        <span class="filler-kicker">ISSUE N°26</span>
+        <span class="filler-serif">Atelier<br/>Fleur</span>
+        <div class="filler-barcode"></div>
+      `;
+    } else if (kind === "quote") {
+      div.className = "booth-filler-tile";
+      div.innerHTML = `
+        <span class="filler-kicker">ARCHIVAL NOTE</span>
+        <span class="filler-quote">“collect moments, not things.”</span>
+        <span class="filler-kicker">${stripDate.textContent}</span>
+      `;
+    } else if (kind === "receipt") {
+      div.className = "booth-filler-wide";
+      div.innerHTML = `
+        <div class="receipt-row"><span>ATELIER PHOTO BOOTH</span><span>4R EDITION</span></div>
+        <div class="receipt-row"><span>DATE: ${stripDate.textContent}</span><span>4 CUTS • 1:1</span></div>
+        <div class="filler-barcode"></div>
+        <div class="receipt-row"><span>THANK YOU FOR VISITING</span><span>NO. 0026</span></div>
+      `;
+    }
+    return div;
+  }
+
+  function buildPhotoSlotEl(i, displayPhotos, romans) {
+    const slot = document.createElement("div");
+    slot.className = "photo-slot";
+    slot.dataset.photoIdx = String(i);
+    slot.title = `Tap to take / retake shot ${i + 1}`;
+    const dataUrl = displayPhotos[i];
+    if (dataUrl) {
+      const img = document.createElement("img");
+      img.src = dataUrl;
+      img.alt = state.usingSamplePreview ? `Sample preview ${i + 1}` : `Portrait ${i + 1}`;
+      img.style.filter = FILTERS[state.filter] || "none";
+      slot.appendChild(img);
+      if (state.usingSamplePreview && i === 0) {
+        const sampleBadge = document.createElement("span");
+        sampleBadge.className = "sample-tag";
+        sampleBadge.textContent = "PREVIEW";
+        slot.appendChild(sampleBadge);
+      }
+    } else {
+      const empty = document.createElement("span");
+      empty.className = "slot-empty-num";
+      empty.textContent = `SHOT 0${i + 1}`;
+      slot.appendChild(empty);
+    }
+    if (["booth6", "postage6", "stamp3", "film6"].includes(state.layout)) {
+      const badge = document.createElement("span");
+      badge.className = "slot-spec-num";
+      badge.textContent =
+        state.layout.startsWith("postage") || state.layout === "stamp3"
+          ? `0${i + 1}¢`
+          : state.layout === "film6"
+          ? `0${i + 1}A`
+          : `0${i + 1}`;
+      slot.appendChild(badge);
+    }
+    slot.addEventListener("click", () => {
+      if (!state.isCapturing && !state.pendingReview) {
+        switchDock("camera");
+        captureIntoSlot(i);
+      }
+    });
+    return slot;
+  }
+
+  function buildTwinStripColumn(sideLabel, sideClass, nodes) {
+    const col = document.createElement("div");
+    col.className = `strip-half ${sideClass}`;
+
+    const head = document.createElement("div");
+    head.className = "strip-half-head";
+    head.innerHTML = `
+      <span class="print-kicker">${THEME_MAP[state.theme].tag.split(" ")[0]}</span>
+      <span class="print-date">${state.showDate ? stripDate.textContent : ""}</span>
+    `;
+
+    const slotsWrap = document.createElement("div");
+    slotsWrap.className = "strip-half-slots";
+    nodes.forEach((n) => slotsWrap.appendChild(n));
+
+    const foot = document.createElement("div");
+    foot.className = "strip-half-foot";
+    const cap = document.createElement("span");
+    cap.className = `print-caption${state.captionFont === "hand" ? " font-hand" : state.captionFont === "mono" ? " font-mono" : ""}`;
+    cap.textContent = stripCaptionPreview.textContent;
+    const ed = document.createElement("span");
+    ed.className = "print-edition";
+    ed.textContent = sideLabel;
+    foot.append(cap, ed);
+
+    col.append(head, slotsWrap, foot);
+    return col;
+  }
+
   function renderPhotoSlots() {
-    const count = LAYOUT_MAP[state.layout].slots;
+    const layoutObj = LAYOUT_MAP[state.layout];
+    const count = layoutObj.slots;
     const displayPhotos = getActivePhotoList();
     photoSlotsEl.innerHTML = "";
     const romans = ["I", "II", "III", "IV", "V", "VI"];
 
-    for (let i = 0; i < count; i++) {
-      const slot = document.createElement("div");
-      slot.className = "photo-slot";
-      slot.title = `Tap to take / retake shot ${i + 1}`;
-      const dataUrl = displayPhotos[i];
-      if (dataUrl) {
-        const img = document.createElement("img");
-        img.src = dataUrl;
-        img.alt = state.usingSamplePreview ? `Sample preview ${i + 1}` : `Portrait ${i + 1}`;
-        img.style.filter = FILTERS[state.filter] || "none";
-        slot.appendChild(img);
-        if (state.usingSamplePreview && i === 0) {
-          const sampleBadge = document.createElement("span");
-          sampleBadge.className = "sample-tag";
-          sampleBadge.textContent = "PREVIEW";
-          slot.appendChild(sampleBadge);
-        }
+    if (layoutObj.twin) {
+      let leftNodes = [];
+      let rightNodes = [];
+
+      if (state.layout === "couple4") {
+        // 2 identical 4-cut strips (1 buat cewe, 1 buat cowo!)
+        leftNodes = [0, 1, 2, 3].map((i) => buildPhotoSlotEl(i, displayPhotos, romans));
+        rightNodes = [0, 1, 2, 3].map((i) => buildPhotoSlotEl(i, displayPhotos, romans));
+      } else if (state.layout === "music5") {
+        leftNodes = [0, 1, 2].map((i) => buildPhotoSlotEl(i, displayPhotos, romans));
+        rightNodes = [3, 4].map((i) => buildPhotoSlotEl(i, displayPhotos, romans));
+        rightNodes.push(createFillerTile("music"));
+      } else if (state.layout === "stamp5") {
+        leftNodes = [createFillerTile("cover"), buildPhotoSlotEl(0, displayPhotos, romans), buildPhotoSlotEl(1, displayPhotos, romans)];
+        rightNodes = [2, 3, 4].map((i) => buildPhotoSlotEl(i, displayPhotos, romans));
+      } else if (state.layout === "editorial4") {
+        leftNodes = [createFillerTile("cover"), buildPhotoSlotEl(0, displayPhotos, romans), buildPhotoSlotEl(1, displayPhotos, romans)];
+        rightNodes = [buildPhotoSlotEl(2, displayPhotos, romans), buildPhotoSlotEl(3, displayPhotos, romans), createFillerTile("quote")];
       } else {
-        const empty = document.createElement("span");
-        empty.className = "slot-empty-num";
-        empty.textContent = `SHOT 0${i + 1}`;
-        slot.appendChild(empty);
+        // booth6, film6, postage6 -> 3 left + 3 right
+        leftNodes = [0, 1, 2].map((i) => buildPhotoSlotEl(i, displayPhotos, romans));
+        rightNodes = [3, 4, 5].map((i) => buildPhotoSlotEl(i, displayPhotos, romans));
       }
-      if (["grid4", "grid6", "postage4", "postage6", "film6", "vintage4"].includes(state.layout)) {
-        const badge = document.createElement("span");
-        badge.className = "slot-spec-num";
-        badge.textContent =
-          state.layout.startsWith("postage") ? `0${i + 1}¢` : state.layout === "film6" ? `0${i + 1}A` : `FIG. ${romans[i]}`;
-        slot.appendChild(badge);
-      }
-      slot.addEventListener("click", () => {
-        if (!state.isCapturing && !state.pendingReview) {
-          switchDock("camera");
-          captureIntoSlot(i);
-        }
-      });
-      photoSlotsEl.appendChild(slot);
+
+      photoSlotsEl.append(
+        buildTwinStripColumn("STRIP A • KIRI", "strip-col-left", leftNodes),
+        buildTwinStripColumn("STRIP B • KANAN", "strip-col-right", rightNodes)
+      );
+    } else {
+      for (let i = 0; i < count; i++) photoSlotsEl.appendChild(buildPhotoSlotEl(i, displayPhotos, romans));
     }
 
     const filled = state.usingSamplePreview ? 0 : state.photos.filter(Boolean).length;
@@ -875,7 +1080,21 @@
   // =========================================================================
   // 45 Stickers (19 Die-Cut Vinyl/PNG + 26 Refined Editorial) + Random Auto Sticker
   // =========================================================================
+  const haechanStickers = window.HAECHAN_ASSETS
+    ? [
+        { id: "haechan-sun", name: "Fullsun Chibi", category: "diecut", src: window.HAECHAN_ASSETS.chibiSun },
+        { id: "haechan-bear", name: "Bear Haechan", category: "diecut", src: window.HAECHAN_ASSETS.chibiBear }
+      ]
+    : [];
+  const madisonStickers = window.MADISON_ASSETS
+    ? [
+        { id: "madison-mic", name: "Madison Mic", category: "diecut", src: window.MADISON_ASSETS.chibiMic },
+        { id: "madison-vinyl", name: "Madison Vinyl", category: "diecut", src: window.MADISON_ASSETS.chibiVinyl }
+      ]
+    : [];
   const stickerCatalog = [
+    ...haechanStickers,
+    ...madisonStickers,
     ...(Array.isArray(window.PNG_STICKERS) ? window.PNG_STICKERS : []),
     ...(Array.isArray(window.DIECUT_STICKERS) ? window.DIECUT_STICKERS : []),
     ...(Array.isArray(window.PETAL_STICKERS) ? window.PETAL_STICKERS : [])
@@ -1111,81 +1330,164 @@
 
   async function renderStripToCanvas(targetCanvas, scale, photoUrlsOverride = null, zoomPulse = 1) {
     const theme = THEME_MAP[state.theme];
+    const layoutObj = LAYOUT_MAP[state.layout];
     const stripRect = boothStrip.getBoundingClientRect();
-    const W = Math.round(stripRect.width * scale);
-    const H = Math.round(stripRect.height * scale);
+    const fullW = Math.round(stripRect.width * scale);
+    const fullH = Math.round(stripRect.height * scale);
 
-    targetCanvas.width = W;
-    targetCanvas.height = H;
-    const ctx = targetCanvas.getContext("2d");
+    // Render onto full composite canvas first, then optionally crop Left or Right strip cleanly!
+    const workCanvas = document.createElement("canvas");
+    workCanvas.width = fullW;
+    workCanvas.height = fullH;
+    const ctx = workCanvas.getContext("2d");
 
-    ctx.fillStyle = theme.printBg;
-    ctx.fillRect(0, 0, W, H);
+    if (layoutObj.twin) {
+      // Soft transparent/paper backdrop between the 2 separate strips
+      ctx.fillStyle = getComputedStyle(root).getPropertyValue("--bg").trim() || "#faf6f3";
+      ctx.fillRect(0, 0, fullW, fullH);
 
-    // Refined Square Frame Linework & Borders
-    if (["grid4", "grid6", "duet2", "magazine4", "strip4", "checker4"].includes(state.layout)) {
-      ctx.strokeStyle = theme.gold;
+      const halves = Array.from(photoSlotsEl.querySelectorAll(".strip-half"));
+      halves.forEach((hEl, idx) => {
+        const hr = hEl.getBoundingClientRect();
+        const hx = (hr.left - stripRect.left) * scale;
+        const hy = (hr.top - stripRect.top) * scale;
+        const hw = hr.width * scale;
+        const hh = hr.height * scale;
+
+        ctx.save();
+        ctx.fillStyle = theme.printBg;
+        ctx.fillRect(hx, hy, hw, hh);
+
+        if (state.layout === "film6") {
+          ctx.strokeStyle = theme.printAccent;
+          ctx.lineWidth = 1.5 * scale;
+          ctx.strokeRect(hx + scale, hy + scale, hw - 2 * scale, hh - 2 * scale);
+          ctx.fillStyle = "#ffffff";
+          for (let y = hy + 12 * scale; y < hy + hh - 10 * scale; y += 18 * scale) {
+            ctx.fillRect(hx + 5 * scale, y, 6 * scale, 7 * scale);
+            ctx.fillRect(hx + hw - 11 * scale, y, 6 * scale, 7 * scale);
+          }
+        } else {
+          ctx.strokeStyle = theme.gold;
+          ctx.lineWidth = 1.2 * scale;
+          ctx.strokeRect(hx + 6 * scale, hy + 6 * scale, hw - 12 * scale, hh - 12 * scale);
+        }
+
+        // Per-strip header & footer typography
+        ctx.fillStyle = theme.printAccent;
+        ctx.font = `500 ${8 * scale}px monospace`;
+        ctx.textAlign = "left";
+        ctx.fillText(theme.tag.split(" ")[0], hx + 12 * scale, hy + 18 * scale);
+        if (state.showDate) {
+          ctx.textAlign = "right";
+          ctx.fillText(stripDate.textContent, hx + hw - 12 * scale, hy + 18 * scale);
+        }
+
+        ctx.fillStyle = theme.printFg;
+        if (state.captionFont === "hand") ctx.font = `700 ${16 * scale}px "Caveat", cursive`;
+        else if (state.captionFont === "mono") ctx.font = `500 ${9 * scale}px monospace`;
+        else ctx.font = `italic 600 ${13.5 * scale}px "Cormorant Garamond", Georgia, serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(stripCaptionPreview.textContent, hx + hw / 2, hy + hh - 20 * scale);
+
+        ctx.fillStyle = theme.printAccent;
+        ctx.font = `500 ${7.5 * scale}px monospace`;
+        ctx.fillText(idx === 0 ? "STRIP A • KIRI" : "STRIP B • KANAN", hx + hw / 2, hy + hh - 8 * scale);
+        ctx.restore();
+      });
+    } else if (state.layout === "haechan4") {
+      const hGrad = ctx.createLinearGradient(0, 0, fullW, fullH);
+      hGrad.addColorStop(0, "#fffdf4");
+      hGrad.addColorStop(0.46, "#fef4cc");
+      hGrad.addColorStop(1, "#e8f7e6");
+      ctx.fillStyle = hGrad;
+      ctx.fillRect(0, 0, fullW, fullH);
+
+      ctx.strokeStyle = "rgba(154, 198, 150, 0.72)";
       ctx.lineWidth = 1.4 * scale;
-      ctx.strokeRect(7 * scale, 7 * scale, W - 14 * scale, H - 14 * scale);
-      ctx.strokeStyle = theme.printLine;
-      ctx.lineWidth = 1 * scale;
-      ctx.strokeRect(11 * scale, 11 * scale, W - 22 * scale, H - 22 * scale);
-    } else if (state.layout === "vintage4") {
-      ctx.strokeStyle = theme.gold;
-      ctx.lineWidth = 1.8 * scale;
-      ctx.strokeRect(8 * scale, 8 * scale, W - 16 * scale, H - 16 * scale);
-      ctx.strokeStyle = theme.printLine;
-      ctx.lineWidth = 1.2 * scale;
-      ctx.strokeRect(13 * scale, 13 * scale, W - 26 * scale, H - 26 * scale);
-    } else if (state.layout === "film6") {
-      ctx.fillStyle = "#ffffff";
-      for (let y = 14 * scale; y < H - 10 * scale; y += 22 * scale) {
-        ctx.fillRect(7 * scale, y, 8 * scale, 8 * scale);
-        ctx.fillRect(W - 15 * scale, y, 8 * scale, 8 * scale);
-      }
-    } else if (state.layout === "polaroid4") {
-      ctx.fillStyle = theme.slotBg;
-      const sq = 12 * scale;
-      for (let x = 0; x < W; x += sq * 2) ctx.fillRect(x, 0, sq, H);
-      for (let y = 0; y < H; y += sq * 2) ctx.fillRect(0, y, W, sq);
-    } else if (state.layout === "ticket4") {
-      ctx.strokeStyle = theme.printAccent;
-      ctx.lineWidth = 1.5 * scale;
-      ctx.setLineDash([5 * scale, 5 * scale]);
-      ctx.beginPath();
-      ctx.moveTo(14 * scale, H * 0.74);
-      ctx.lineTo(W - 14 * scale, H * 0.74);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+      ctx.strokeRect(7 * scale, 7 * scale, fullW - 14 * scale, fullH - 14 * scale);
 
-    // Typography
-    ctx.fillStyle = theme.printAccent;
-    ctx.font = `500 ${9.5 * scale}px monospace`;
-    ctx.textAlign = "left";
-    ctx.fillText(theme.tag, 18 * scale, 25 * scale);
-    if (state.showDate) {
+      ctx.fillStyle = "#b8821e";
+      ctx.font = `italic 400 ${32 * scale}px "Instrument Serif", Georgia, serif`;
+      ctx.textAlign = "left";
+      ctx.fillText("Fullsun", 18 * scale, 40 * scale);
+
+      ctx.fillStyle = "#5b7857";
+      ctx.font = `500 ${7.8 * scale}px monospace`;
       ctx.textAlign = "right";
-      ctx.fillText(stripDate.textContent, W - 18 * scale, 25 * scale);
-    }
+      ctx.fillText("HAECHAN • NCT • HELLO FUTURE", fullW - 18 * scale, 36 * scale);
 
-    if (state.layout === "magazine4") {
-      ctx.fillStyle = theme.printFg;
-      ctx.font = `400 ${50 * scale}px "Instrument Serif", Georgia, serif`;
+      ctx.fillStyle = "#3a301c";
+      if (state.captionFont === "hand") ctx.font = `700 ${18 * scale}px "Caveat", cursive`;
+      else if (state.captionFont === "mono") ctx.font = `500 ${9.5 * scale}px monospace`;
+      else ctx.font = `italic 600 ${14.5 * scale}px "Cormorant Garamond", Georgia, serif`;
       ctx.textAlign = "center";
-      ctx.fillText("ATELIER", W / 2, 72 * scale);
-    }
+      ctx.fillText(stripCaptionPreview.textContent, fullW / 2, fullH - 28 * scale);
 
-    ctx.fillStyle = theme.printFg;
-    if (state.captionFont === "hand") {
-      ctx.font = `700 ${21 * scale}px "Caveat", cursive`;
-    } else if (state.captionFont === "mono") {
-      ctx.font = `500 ${11 * scale}px monospace`;
+      ctx.fillStyle = "#5b7857";
+      ctx.font = `500 ${8 * scale}px monospace`;
+      ctx.fillText("FULLSUN ED.", fullW / 2, fullH - 12 * scale);
+    } else if (state.layout === "madison4") {
+      const mGrad = ctx.createLinearGradient(0, 0, fullW, fullH);
+      mGrad.addColorStop(0, "#fff9fc");
+      mGrad.addColorStop(0.48, "#f8ebf3");
+      mGrad.addColorStop(1, "#eeeaf9");
+      ctx.fillStyle = mGrad;
+      ctx.fillRect(0, 0, fullW, fullH);
+
+      ctx.strokeStyle = "rgba(196, 160, 184, 0.72)";
+      ctx.lineWidth = 1.4 * scale;
+      ctx.strokeRect(7 * scale, 7 * scale, fullW - 14 * scale, fullH - 14 * scale);
+
+      ctx.fillStyle = "#8f4769";
+      ctx.font = `italic 400 ${32 * scale}px "Instrument Serif", Georgia, serif`;
+      ctx.textAlign = "left";
+      ctx.fillText("Madison", 18 * scale, 40 * scale);
+
+      ctx.fillStyle = "#7c596b";
+      ctx.font = `500 ${7.8 * scale}px monospace`;
+      ctx.textAlign = "right";
+      ctx.fillText("MAKE YOU MINE • SILENCE BETWEEN SONGS", fullW - 18 * scale, 36 * scale);
+
+      ctx.fillStyle = "#3a2430";
+      if (state.captionFont === "hand") ctx.font = `700 ${18 * scale}px "Caveat", cursive`;
+      else if (state.captionFont === "mono") ctx.font = `500 ${9.5 * scale}px monospace`;
+      else ctx.font = `italic 600 ${14.5 * scale}px "Cormorant Garamond", Georgia, serif`;
+      ctx.textAlign = "center";
+      ctx.fillText(stripCaptionPreview.textContent, fullW / 2, fullH - 28 * scale);
+
+      ctx.fillStyle = "#8f4769";
+      ctx.font = `500 ${8 * scale}px monospace`;
+      ctx.fillText("ED. 01/26", fullW / 2, fullH - 12 * scale);
     } else {
-      ctx.font = `italic 600 ${17 * scale}px "Cormorant Garamond", Georgia, serif`;
+      ctx.fillStyle = theme.printBg;
+      ctx.fillRect(0, 0, fullW, fullH);
+
+      if (["strip3", "strip4"].includes(state.layout)) {
+        ctx.strokeStyle = theme.gold;
+        ctx.lineWidth = 1.4 * scale;
+        ctx.strokeRect(7 * scale, 7 * scale, fullW - 14 * scale, fullH - 14 * scale);
+        ctx.strokeStyle = theme.printLine;
+        ctx.lineWidth = 1 * scale;
+        ctx.strokeRect(11 * scale, 11 * scale, fullW - 22 * scale, fullH - 22 * scale);
+      }
+
+      ctx.fillStyle = theme.printAccent;
+      ctx.font = `500 ${9.5 * scale}px monospace`;
+      ctx.textAlign = "left";
+      ctx.fillText(theme.tag, 18 * scale, 25 * scale);
+      if (state.showDate) {
+        ctx.textAlign = "right";
+        ctx.fillText(stripDate.textContent, fullW - 18 * scale, 25 * scale);
+      }
+
+      ctx.fillStyle = theme.printFg;
+      if (state.captionFont === "hand") ctx.font = `700 ${21 * scale}px "Caveat", cursive`;
+      else if (state.captionFont === "mono") ctx.font = `500 ${11 * scale}px monospace`;
+      else ctx.font = `italic 600 ${17 * scale}px "Cormorant Garamond", Georgia, serif`;
+      ctx.textAlign = "center";
+      ctx.fillText(stripCaptionPreview.textContent, fullW / 2, fullH - 17 * scale);
     }
-    ctx.textAlign = "left";
-    ctx.fillText(stripCaptionPreview.textContent, 18 * scale, H - 17 * scale);
 
     // Slots
     const slotEls = Array.from(photoSlotsEl.querySelectorAll(".photo-slot"));
@@ -1193,43 +1495,109 @@
 
     for (let i = 0; i < slotEls.length; i++) {
       const el = slotEls[i];
-      const prevT = el.style.transform;
-      el.style.transform = "none";
+      const photoIdx = Number(el.dataset.photoIdx ?? i);
       const r = el.getBoundingClientRect();
-      el.style.transform = prevT;
-
       const x = (r.left - stripRect.left) * scale;
       const y = (r.top - stripRect.top) * scale;
       const sw = r.width * scale;
       const sh = r.height * scale;
 
       ctx.save();
-      if (state.layout === "polaroid4") {
-        const ang = [-2.4, 2.1, 1.8, -2.0][i] || 0;
-        ctx.translate(x + sw / 2, y + sh / 2);
-        ctx.rotate((ang * Math.PI) / 180);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
-        if (photosToDraw[i]) {
-          await drawCoverPhoto(ctx, photosToDraw[i], -sw / 2 + 6 * scale, -sh / 2 + 6 * scale, sw - 12 * scale, sh - 26 * scale, zoomPulse);
+      traceSlotPath(ctx, state.layout, photoIdx, x, y, sw, sh, scale);
+      ctx.fillStyle = theme.slotBg;
+      ctx.fill();
+      if (photosToDraw[photoIdx]) {
+        ctx.save();
+        traceSlotPath(ctx, state.layout, photoIdx, x, y, sw, sh, scale);
+        ctx.clip();
+        await drawCoverPhoto(ctx, photosToDraw[photoIdx], x, y, sw, sh, zoomPulse);
+        ctx.restore();
+      }
+      traceSlotPath(ctx, state.layout, photoIdx, x, y, sw, sh, scale);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2 * scale;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Designer Filler Tiles
+    const fillerEls = Array.from(photoSlotsEl.querySelectorAll("[data-filler-kind]"));
+    for (const fEl of fillerEls) {
+      const kind = fEl.dataset.fillerKind;
+      const r = fEl.getBoundingClientRect();
+      const fx = (r.left - stripRect.left) * scale;
+      const fy = (r.top - stripRect.top) * scale;
+      const fw = r.width * scale;
+      const fh = r.height * scale;
+
+      ctx.save();
+      ctx.fillStyle = theme.slotBg;
+      ctx.fillRect(fx, fy, fw, fh);
+      ctx.strokeStyle = theme.printLine;
+      ctx.lineWidth = 1.4 * scale;
+      ctx.strokeRect(fx, fy, fw, fh);
+
+      ctx.textAlign = "left";
+      if (kind === "music") {
+        ctx.fillStyle = theme.printAccent;
+        ctx.font = `500 ${7.5 * scale}px monospace`;
+        ctx.fillText("NOW PLAYING", fx + 10 * scale, fy + 20 * scale);
+        ctx.fillStyle = theme.printFg;
+        ctx.font = `italic 400 ${19 * scale}px "Instrument Serif", Georgia, serif`;
+        ctx.fillText("Afternoon", fx + 10 * scale, fy + 52 * scale);
+        ctx.fillText("Daydream", fx + 10 * scale, fy + 74 * scale);
+        ctx.fillStyle = theme.printAccent;
+        ctx.fillRect(fx + 10 * scale, fy + fh - 16 * scale, (fw - 20 * scale) * 0.6, 3 * scale);
+      } else if (kind === "cover") {
+        ctx.fillStyle = theme.printAccent;
+        ctx.font = `500 ${7.5 * scale}px monospace`;
+        ctx.fillText("ISSUE N°26", fx + 10 * scale, fy + 20 * scale);
+        ctx.fillStyle = theme.printFg;
+        ctx.font = `italic 400 ${21 * scale}px "Instrument Serif", Georgia, serif`;
+        ctx.fillText("Atelier", fx + 10 * scale, fy + 56 * scale);
+        ctx.fillText("Fleur", fx + 10 * scale, fy + 78 * scale);
+        ctx.fillStyle = theme.printFg;
+        for (let bx = fx + 10 * scale; bx < fx + fw - 12 * scale; bx += 5 * scale) {
+          ctx.fillRect(bx, fy + fh - 26 * scale, (bx % 10 === 0 ? 2.5 : 1.2) * scale, 14 * scale);
         }
-      } else {
-        traceSlotPath(ctx, state.layout, i, x, y, sw, sh, scale);
-        ctx.fillStyle = theme.slotBg;
-        ctx.fill();
-        if (photosToDraw[i]) {
-          ctx.save();
-          traceSlotPath(ctx, state.layout, i, x, y, sw, sh, scale);
-          ctx.clip();
-          await drawCoverPhoto(ctx, photosToDraw[i], x, y, sw, sh, zoomPulse);
-          ctx.restore();
-        }
-        traceSlotPath(ctx, state.layout, i, x, y, sw, sh, scale);
-        ctx.strokeStyle = state.layout === "duet2" && i === 1 ? theme.printBg : "#ffffff";
-        ctx.lineWidth = (state.layout === "duet2" && i === 1 ? 4 : 2.2) * scale;
-        ctx.stroke();
+      } else if (kind === "quote") {
+        ctx.fillStyle = theme.printAccent;
+        ctx.font = `500 ${7.5 * scale}px monospace`;
+        ctx.fillText("ARCHIVAL NOTE", fx + 10 * scale, fy + 20 * scale);
+        ctx.fillStyle = theme.printFg;
+        ctx.font = `italic 400 ${13 * scale}px "Cormorant Garamond", Georgia, serif`;
+        ctx.fillText("“collect moments,", fx + 10 * scale, fy + 58 * scale);
+        ctx.fillText("not things.”", fx + 10 * scale, fy + 76 * scale);
       }
       ctx.restore();
+    }
+
+    // Hand-drawn Artist Chibis on layout-madison4 / layout-haechan4
+    if (state.layout === "madison4" || state.layout === "haechan4") {
+      const sel = state.layout === "madison4" ? "#madisonChibiLayer .madison-chibi" : "#haechanChibiLayer .haechan-chibi";
+      const chibiEls = Array.from(document.querySelectorAll(sel));
+      for (const cEl of chibiEls) {
+        if (!cEl.src) continue;
+        const cr = cEl.getBoundingClientRect();
+        if (!cr.width || !cr.height) continue;
+        try {
+          const loaded = await loadImage(cEl.src);
+          ctx.save();
+          ctx.shadowColor = "rgba(58, 36, 48, 0.14)";
+          ctx.shadowBlur = 8 * scale;
+          ctx.shadowOffsetY = 4 * scale;
+          ctx.drawImage(
+            loaded,
+            (cr.left - stripRect.left) * scale,
+            (cr.top - stripRect.top) * scale,
+            cr.width * scale,
+            cr.height * scale
+          );
+          ctx.restore();
+        } catch {
+          // Ignore
+        }
+      }
     }
 
     // Doodles
@@ -1242,9 +1610,9 @@
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.beginPath();
-        ctx.moveTo(stroke.points[0].x * W, stroke.points[0].y * H);
+        ctx.moveTo(stroke.points[0].x * fullW, stroke.points[0].y * fullH);
         for (let i = 1; i < stroke.points.length; i++) {
-          ctx.lineTo(stroke.points[i].x * W, stroke.points[i].y * H);
+          ctx.lineTo(stroke.points[i].x * fullW, stroke.points[i].y * fullH);
         }
         ctx.stroke();
         ctx.restore();
@@ -1255,8 +1623,8 @@
     for (const item of state.stickers) {
       try {
         const img = await loadImage(item.src);
-        const cx = (item.xPct / 100) * W;
-        const cy = (item.yPct / 100) * H;
+        const cx = (item.xPct / 100) * fullW;
+        const cy = (item.yPct / 100) * fullH;
         const drawW = item.size * scale;
         const drawH = drawW * ((img.naturalHeight || 160) / Math.max(1, img.naturalWidth || 160));
         ctx.save();
@@ -1269,6 +1637,28 @@
         // Ignore
       }
     }
+
+    // Crop Left Strip Only, Right Strip Only, or Full Combined Both Strips!
+    let cropX = 0;
+    let cropY = 0;
+    let cropW = fullW;
+    let cropH = fullH;
+
+    if (layoutObj.twin && (state.exportSide === "left" || state.exportSide === "right")) {
+      const targetEl = photoSlotsEl.querySelector(state.exportSide === "left" ? ".strip-col-left" : ".strip-col-right");
+      if (targetEl) {
+        const tr = targetEl.getBoundingClientRect();
+        cropX = Math.max(0, Math.round((tr.left - stripRect.left) * scale));
+        cropY = Math.max(0, Math.round((tr.top - stripRect.top) * scale));
+        cropW = Math.min(fullW - cropX, Math.round(tr.width * scale));
+        cropH = Math.min(fullH - cropY, Math.round(tr.height * scale));
+      }
+    }
+
+    targetCanvas.width = cropW;
+    targetCanvas.height = cropH;
+    const outCtx = targetCanvas.getContext("2d");
+    outCtx.drawImage(workCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
   }
 
   function downloadBlob(blob, filename) {
@@ -1484,6 +1874,6 @@
   generateSamplePreviewPhotos();
   setTheme("porcelain");
   setFilter("cream");
-  setLayout("grid4");
+  setLayout("haechan4");
   randomizeAutoStickers(true);
 })();

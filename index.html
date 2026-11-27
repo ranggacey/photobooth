@@ -97,7 +97,31 @@
 
           <div class="print-masthead" id="printMasthead">ATELIER</div>
 
+          <!-- Dedicated Madison Beer 4-Cut Header (visible on layout-madison4) -->
+          <div class="madison-header" id="madisonHeader">
+            <span class="madison-script">Madison</span>
+            <span class="madison-meta">MAKE YOU MINE • SILENCE BETWEEN SONGS</span>
+          </div>
+
+          <!-- Dedicated Haechan NCT "Fullsun" 4-Cut Header (visible on layout-haechan4) -->
+          <div class="haechan-header" id="haechanHeader">
+            <span class="haechan-script">Fullsun</span>
+            <span class="haechan-meta">HAECHAN • NCT • HELLO FUTURE</span>
+          </div>
+
           <div class="photo-slots" id="photoSlots"></div>
+
+          <!-- Hand-Drawn Haechan Fullsun Chibi Layer (visible on layout-haechan4) -->
+          <div class="haechan-chibi-layer" id="haechanChibiLayer" aria-hidden="true">
+            <img class="haechan-chibi haechan-chibi-left" id="haechanChibiLeft" alt="" />
+            <img class="haechan-chibi haechan-chibi-right" id="haechanChibiRight" alt="" />
+          </div>
+
+          <!-- Hand-Drawn Madison Chibi Foreground Layer (visible on layout-madison4) -->
+          <div class="madison-chibi-layer" id="madisonChibiLayer" aria-hidden="true">
+            <img class="madison-chibi madison-chibi-left" id="madisonChibiLeft" alt="" />
+            <img class="madison-chibi madison-chibi-right" id="madisonChibiRight" alt="" />
+          </div>
 
           <div class="print-footer">
             <span class="print-caption" id="stripCaptionPreview">petals in afternoon light</span>
@@ -188,20 +212,28 @@
           <button type="button" class="pill-btn btn-ghost" id="clearShotsBtn">Reset</button>
         </div>
 
-        <div class="sub-block">
-          <span class="mono-index">SWIPE 16 FILTERS</span>
-          <div class="filter-ribbon" id="filterBar" role="group" aria-label="Color Filters"></div>
+        <div class="sub-block filter-trigger-row">
+          <div class="filter-active-meta">
+            <span class="mono-index">ACTIVE FILTER</span>
+            <span class="active-filter-name" id="activeFilterLabel">
+              <span class="filter-dot" id="activeFilterDot"></span>
+              <span id="activeFilterText">Alabaster</span>
+            </span>
+          </div>
+          <button type="button" class="pill-btn btn-outline btn-sm" id="openFilterModalBtn">
+            Choose Filter (16)
+          </button>
         </div>
       </section>
 
-      <!-- STEP 2: 12 SQUARE 1:1 FRAMES -->
+      <!-- STEP 2: 10 AUTHENTIC 2R & 4R VERTICAL PHOTOBOOTH FRAMES -->
       <section class="drawer-pane" id="pane-frames" data-pane="frames" hidden>
         <div class="pane-header">
           <div>
-            <span class="mono-index">STEP 2 • LAYOUT</span>
-            <h2 class="pane-title">12 Square <em>1:1 Frames</em></h2>
+            <span class="mono-index">STEP 2 • 2R &amp; 4R STRIPS</span>
+            <h2 class="pane-title">Real Booth <em>Frames</em></h2>
           </div>
-          <span class="mono-index">2 • 4 • 6 SHOTS</span>
+          <span class="mono-index">3 • 4 • 5 • 6 SHOTS</span>
         </div>
 
         <div class="frame-catalog" id="frameCatalog" role="group" aria-label="Frame Layouts"></div>
@@ -261,6 +293,16 @@
         </div>
 
         <div class="export-cards">
+          <!-- Export Strip Selection (Both / Left Only / Right Only) -->
+          <div class="export-option-card" id="stripExportSelectorCard">
+            <span class="mono-index">PILIH HASIL DOWNLOAD</span>
+            <div class="export-split-row" role="group" aria-label="Export Strip Side">
+              <button type="button" class="filter-pill is-active" data-export-side="both">Gabung (2 Strip)</button>
+              <button type="button" class="filter-pill" data-export-side="left">Kiri Aja</button>
+              <button type="button" class="filter-pill" data-export-side="right">Kanan Aja</button>
+            </div>
+          </div>
+
           <div class="export-option-card">
             <span class="mono-index">STATIC HIGH-RES</span>
             <h3>Archival Print (PNG)</h3>
@@ -316,12 +358,43 @@
     </button>
   </nav>
 
+  <!-- NATIVE TOP-LAYER LIVE FILTER PREVIEW MODAL -->
+  <dialog id="filterDialog" class="atelier-dialog filter-dialog" closedby="any" aria-labelledby="filterDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head filter-modal-head">
+        <div>
+          <span class="mono-index">LIVE COLOR GRADING</span>
+          <h2 id="filterDialogTitle" class="pane-title">Choose <em>Filter</em></h2>
+        </div>
+        <button type="button" class="mini-pill" id="closeFilterModalBtn">Done</button>
+      </div>
+
+      <div class="filter-live-box" id="filterLiveBox">
+        <video id="filterPreviewVideo" autoplay playsinline muted></video>
+        <img id="filterPreviewFallback" alt="Filter preview" hidden />
+        <span class="vf-badge filter-live-badge" id="filterModalBadge">Alabaster</span>
+      </div>
+
+      <div class="filter-modal-grid" id="filterBar" role="group" aria-label="16 Color Filters"></div>
+
+      <div class="dialog-footer">
+        <button type="button" class="pill-btn btn-outline" id="resetFilterBtn">Reset Raw</button>
+        <button type="button" class="pill-btn btn-ink" id="applyFilterBtn">Use Filter</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- NATIVE TOP-LAYER PREVIEW DIALOG -->
   <dialog id="exportDialog" class="atelier-dialog" closedby="any" aria-labelledby="exportDialogTitle">
     <div class="dialog-inner">
       <div class="dialog-head">
         <span class="mono-index">ARCHIVAL EDITION</span>
         <h2 id="exportDialogTitle" class="pane-title">Print <em>Preview</em></h2>
+        <div class="export-split-row" id="modalSplitRow" role="group" aria-label="Preview Strip Side">
+          <button type="button" class="filter-pill is-active" data-export-side="both">Gabung (2 Strip)</button>
+          <button type="button" class="filter-pill" data-export-side="left">Kiri Aja</button>
+          <button type="button" class="filter-pill" data-export-side="right">Kanan Aja</button>
+        </div>
       </div>
       <div class="export-preview-wrap">
         <canvas id="exportCanvas"></canvas>
@@ -338,6 +411,8 @@
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <script src="gif-encoder.js"></script>
+  <script src="madison-assets.js"></script>
+  <script src="haechan-assets.js"></script>
   <script src="stickers-png-pack.js"></script>
   <script src="stickers-diecut.js"></script>
   <script src="stickers-data.js"></script>
