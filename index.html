@@ -6,7 +6,7 @@
   <title>Atelier Fleur — Mobile Editorial Photobooth &amp; Live GIF</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -65,16 +65,31 @@
       <div class="stage-meta-bar">
         <span class="mono-index" id="hudFrameLabel">Herbarium VI • 6 Shots</span>
         <div class="stage-mini-actions">
-          <span class="gif-ready-pill" id="gifStatusPill" hidden>● GIF READY</span>
+          <span class="gif-ready-pill" id="gifStatusPill" hidden>● GIF</span>
           <button type="button" class="mini-pill btn-accent-soft" id="autoDecorateBtn" title="Tap again for a fresh random sticker layout">
             Auto Sticker
           </button>
+          <button type="button" class="mini-pill" id="doodleToggleBtn">Doodle</button>
           <button type="button" class="mini-pill" id="clearStickersBtn">Clear</button>
         </div>
       </div>
 
+      <!-- Purikura Doodle Brush Toolbar (shown when Doodle mode is active) -->
+      <div class="doodle-bar" id="doodleBar" hidden>
+        <div class="doodle-colors" role="group" aria-label="Brush Color">
+          <button type="button" class="brush-dot is-active" data-brush-color="#ffffff" style="background:#ffffff" title="White"></button>
+          <button type="button" class="brush-dot" data-brush-color="#f472b6" style="background:#f472b6" title="Rose"></button>
+          <button type="button" class="brush-dot" data-brush-color="#c4a068" style="background:#c4a068" title="Gold"></button>
+          <button type="button" class="brush-dot" data-brush-color="#60a5fa" style="background:#60a5fa" title="Sky"></button>
+          <button type="button" class="brush-dot" data-brush-color="#2b1f23" style="background:#2b1f23" title="Ink"></button>
+        </div>
+        <button type="button" class="mini-pill" id="undoDoodleBtn">Undo</button>
+        <button type="button" class="mini-pill" id="clearDoodleBtn">Erase</button>
+        <button type="button" class="mini-pill btn-accent-soft" id="doneDoodleBtn">Done</button>
+      </div>
+
       <div class="print-stage" id="printStage">
-        <div class="art-print layout-botanical6" id="boothStrip" data-layout="botanical6">
+        <div class="art-print layout-grid4" id="boothStrip" data-layout="grid4">
           <div class="print-header">
             <span class="print-kicker" id="stripThemeTag">PORCELAIN ROSE</span>
             <span class="print-date" id="stripDate">2026.11.27</span>
@@ -89,11 +104,12 @@
             <span class="print-edition">ED. 01/26</span>
           </div>
 
+          <canvas class="doodle-canvas" id="doodleCanvas" aria-label="Doodle drawing layer"></canvas>
           <div class="sticker-layer" id="stickerLayer" aria-label="Sticker overlay"></div>
         </div>
       </div>
 
-      <p class="stage-ux-hint">Tap any photo to retake 1 slot • Tap <strong>Auto Sticker</strong> repeatedly to shuffle • Drag stickers freely</p>
+      <p class="stage-ux-hint">Tap any photo to retake 1 slot • Tap <strong>Auto Sticker</strong> repeatedly to shuffle • Use <strong>Doodle</strong> to draw</p>
 
       <!-- Floating Ornament Inspector -->
       <div class="ornament-inspector" id="stickerInspector" hidden>
@@ -105,6 +121,8 @@
           <span class="mono-index">TILT</span>
           <input type="range" id="stickerAngleSlider" min="-180" max="180" value="0" />
         </label>
+        <button type="button" class="mini-pill" id="flipStickerBtn">Flip</button>
+        <button type="button" class="mini-pill" id="dupStickerBtn">Copy</button>
         <button type="button" class="mini-pill btn-danger" id="deleteStickerBtn">Remove</button>
       </div>
     </section>
@@ -120,7 +138,9 @@
             <h2 class="pane-title">Optics &amp; <em>5s Live GIF</em></h2>
           </div>
           <div class="cam-toggles">
-            <button type="button" class="mini-pill" id="flipCameraBtn" title="Switch Front/Back Camera">Flip Cam</button>
+            <button type="button" class="mini-pill" id="timerModeBtn" title="Toggle 5s or 3s countdown">5s</button>
+            <button type="button" class="mini-pill btn-accent-soft" id="soundToggleBtn" title="Toggle beep & shutter sound">Sound On</button>
+            <button type="button" class="mini-pill" id="flipCameraBtn" title="Switch Front/Back Camera">Flip</button>
             <label class="mirror-toggle">
               <input type="checkbox" id="mirrorToggle" checked />
               <span class="mono-index">Mirror</span>
@@ -174,20 +194,26 @@
         </div>
       </section>
 
-      <!-- STEP 2: 16 SCULPTURAL FRAMES -->
+      <!-- STEP 2: 12 SQUARE 1:1 FRAMES -->
       <section class="drawer-pane" id="pane-frames" data-pane="frames" hidden>
         <div class="pane-header">
           <div>
             <span class="mono-index">STEP 2 • LAYOUT</span>
-            <h2 class="pane-title">16 Sculptural <em>Frames</em></h2>
+            <h2 class="pane-title">12 Square <em>1:1 Frames</em></h2>
           </div>
-          <span class="mono-index">2–6 SHOTS</span>
+          <span class="mono-index">2 • 4 • 6 SHOTS</span>
         </div>
 
         <div class="frame-catalog" id="frameCatalog" role="group" aria-label="Frame Layouts"></div>
 
         <div class="sub-block">
-          <label for="stripCaptionInput" class="mono-index">CUSTOM CAPTION</label>
+          <div class="caption-meta-row">
+            <label for="stripCaptionInput" class="mono-index">CUSTOM CAPTION</label>
+            <label class="mirror-toggle">
+              <input type="checkbox" id="showDateToggle" checked />
+              <span class="mono-index">Date</span>
+            </label>
+          </div>
           <input
             id="stripCaptionInput"
             type="text"
@@ -195,6 +221,11 @@
             value="petals in afternoon light"
             maxlength="42"
           />
+          <div class="font-style-row" role="group" aria-label="Caption Font Style">
+            <button type="button" class="filter-pill is-active" data-font-pick="editorial">Editorial</button>
+            <button type="button" class="filter-pill" data-font-pick="hand">Handwritten</button>
+            <button type="button" class="filter-pill" data-font-pick="mono">Typewriter</button>
+          </div>
         </div>
       </section>
 
@@ -209,7 +240,8 @@
         </div>
 
         <div class="ornament-cats" role="group" aria-label="Sticker Categories">
-          <button type="button" class="filter-pill is-active" data-sticker-cat="all">All (26)</button>
+          <button type="button" class="filter-pill is-active" data-sticker-cat="all">All (45)</button>
+          <button type="button" class="filter-pill" data-sticker-cat="diecut">Die-Cut (19)</button>
           <button type="button" class="filter-pill" data-sticker-cat="botanical">Botanical</button>
           <button type="button" class="filter-pill" data-sticker-cat="pearl">Pearl &amp; Glass</button>
           <button type="button" class="filter-pill" data-sticker-cat="archival">Archival</button>
@@ -232,8 +264,11 @@
           <div class="export-option-card">
             <span class="mono-index">STATIC HIGH-RES</span>
             <h3>Archival Print (PNG)</h3>
-            <p>Crisp 2.4x studio composite with your frame, filter &amp; stickers.</p>
-            <button type="button" class="pill-btn btn-ink" id="quickDownloadBtn">Download PNG</button>
+            <p>Crisp 2.4x studio composite with your frame, filter, doodles &amp; stickers.</p>
+            <div class="export-btn-row">
+              <button type="button" class="pill-btn btn-ink" id="quickDownloadBtn">Download PNG</button>
+              <button type="button" class="pill-btn btn-outline" id="sharePngBtn">Share</button>
+            </div>
           </div>
 
           <div class="export-option-card">
@@ -293,6 +328,7 @@
       </div>
       <div class="dialog-footer">
         <button type="button" class="pill-btn btn-outline" id="closeExportBtn">Close</button>
+        <button type="button" class="pill-btn btn-outline" id="playLivePreviewBtn">Play GIF</button>
         <button type="button" class="pill-btn btn-accent" id="modalGifBtn">Save GIF</button>
         <button type="button" class="pill-btn btn-ink" id="downloadPngBtn">Save PNG</button>
       </div>
@@ -302,6 +338,8 @@
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <script src="gif-encoder.js"></script>
+  <script src="stickers-png-pack.js"></script>
+  <script src="stickers-diecut.js"></script>
   <script src="stickers-data.js"></script>
   <script src="app.js"></script>
 </body>

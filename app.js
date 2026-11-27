@@ -21,25 +21,21 @@
   const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 
   // =========================================================================
-  // 16 Distinct Refined Sculptural Frames (2, 3, 4, 5 & 6 Shots)
+  // 12 Crisp Square (1:1) Editorial Frames — No Ovals, Circles, or Arches
   // =========================================================================
   const LAYOUTS = [
-    { id: "botanical6", label: "Herbarium VI", slots: 6, desc: "Double-gold arch & circle masonry" },
-    { id: "ribbon6", label: "Atelier Lace VI", slots: 6, desc: "Alternating arches, ovals & lace" },
-    { id: "postage6", label: "Porcelain Stamps", slots: 6, desc: "Perforated vintage stamp sheet" },
-    { id: "film6", label: "Cinema Contact VI", slots: 6, desc: "2x3 35mm pastel sprocket roll" },
-    { id: "staircase6", label: "Editorial Cascade", slots: 6, desc: "Staggered diagonal art sheet" },
-    { id: "gallery5", label: "Museum Quintet", slots: 5, desc: "2 top + panoramic pill + 2 bottom" },
-    { id: "collage5", label: "Asymmetric Loft V", slots: 5, desc: "Tall arch hero + golden ratio grid" },
-    { id: "vintage4", label: "Archival Mat IV", slots: 4, desc: "Beveled museum mat + gold border" },
-    { id: "magazine4", label: "Atelier Cover", slots: 4, desc: "Editorial masthead + hero & trio" },
-    { id: "mirror4", label: "Baroque Mirror", slots: 4, desc: "Sculpted dome filigree cutouts" },
-    { id: "ticket4", label: "Gallery Ticket", slots: 4, desc: "Notched stub & tear-off line" },
-    { id: "polaroid4", label: "Sunlit Polaroids", slots: 4, desc: "Gingham linen + tilted prints" },
-    { id: "strip4", label: "Classic 4-Cut Tall", slots: 4, desc: "Slim vertical arch strip" },
-    { id: "window3", label: "Parisian Window", slots: 3, desc: "3 tall French cathedral arches" },
-    { id: "celestial3", label: "Celestial Triptych", slots: 3, desc: "Moon circle, arch & pill" },
-    { id: "duet2", label: "Editorial Duet", slots: 2, desc: "Arch hero + overlapping inset" }
+    { id: "grid4", label: "Classic Square IV", slots: 4, desc: "2x2 1:1 grid + double gold hairline" },
+    { id: "vintage4", label: "Archival Mat IV", slots: 4, desc: "Museum beveled double-gold mat" },
+    { id: "polaroid4", label: "Sunlit Polaroids", slots: 4, desc: "Gingham linen + tilted 1:1 prints" },
+    { id: "postage4", label: "Porcelain Stamps IV", slots: 4, desc: "Perforated 2x2 vintage stamp sheet" },
+    { id: "checker4", label: "Editorial Offset IV", slots: 4, desc: "Staggered 1:1 square art sheet" },
+    { id: "magazine4", label: "Atelier Cover IV", slots: 4, desc: "Editorial masthead + 2x2 1:1 grid" },
+    { id: "ticket4", label: "Gallery Ticket IV", slots: 4, desc: "Notched stub + tear-off line" },
+    { id: "grid6", label: "Contact Sheet VI", slots: 6, desc: "3x2 1:1 square contact sheet" },
+    { id: "film6", label: "35mm Square Roll", slots: 6, desc: "2x3 pastel roll + square sprockets" },
+    { id: "postage6", label: "Stamp Sheet VI", slots: 6, desc: "2x3 perforated square stamp sheet" },
+    { id: "strip4", label: "Vertical 4-Cut 1:1", slots: 4, desc: "Slim 1x4 square vertical strip" },
+    { id: "duet2", label: "Editorial Duet II", slots: 2, desc: "2 diagonally stepped 1:1 squares" }
   ];
   const LAYOUT_MAP = Object.fromEntries(LAYOUTS.map((l) => [l.id, l]));
 
@@ -71,8 +67,15 @@
   // =========================================================================
   const state = {
     theme: "porcelain",
-    layout: "botanical6",
+    layout: "grid4",
     filter: "cream",
+    captionFont: "editorial",
+    showDate: true,
+    timerSeconds: 5,
+    soundEnabled: true,
+    doodleActive: false,
+    brushColor: "#ffffff",
+    doodleStrokes: [],
     mirrored: true,
     facingMode: "user",
     usingSamplePreview: true,
@@ -80,7 +83,7 @@
     photos: [],
     liveClips: [],
     activeSlotIndex: 0,
-    pendingReview: null, // { slotIndex, still, clipFrames }
+    pendingReview: null,
     stickers: [],
     selectedStickerId: null,
     stream: null,
@@ -135,6 +138,175 @@
 
   const now = new Date();
   stripDate.textContent = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
+
+  // =========================================================================
+  // Web Audio Synthesizer (Zero-Dependency Countdown Beep & Shutter Click)
+  // =========================================================================
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function playBeep(freq = 660, duration = 0.09) {
+    if (!state.soundEnabled) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.14, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  }
+
+  function playShutterClick() {
+    if (!state.soundEnabled) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const bufferSize = Math.floor(ctx.sampleRate * 0.07);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.28, ctx.currentTime);
+    noise.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start();
+  }
+
+  const soundToggleBtn = document.getElementById("soundToggleBtn");
+  soundToggleBtn.addEventListener("click", () => {
+    state.soundEnabled = !state.soundEnabled;
+    soundToggleBtn.textContent = state.soundEnabled ? "Sound On" : "Muted";
+    soundToggleBtn.classList.toggle("btn-accent-soft", state.soundEnabled);
+    if (state.soundEnabled) playBeep(740, 0.08);
+  });
+
+  const timerModeBtn = document.getElementById("timerModeBtn");
+  timerModeBtn.addEventListener("click", () => {
+    state.timerSeconds = state.timerSeconds === 5 ? 3 : 5;
+    timerModeBtn.textContent = `${state.timerSeconds}s`;
+    showToast("Timer Updated", `${state.timerSeconds}s countdown (last 3s saved as GIF)`);
+  });
+
+  // Caption Font Style & Show Date Toggle
+  document.getElementById("showDateToggle").addEventListener("change", (e) => {
+    state.showDate = e.target.checked;
+    stripDate.hidden = !state.showDate;
+  });
+
+  document.querySelectorAll("[data-font-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.captionFont = btn.dataset.fontPick;
+      document.querySelectorAll("[data-font-pick]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      stripCaptionPreview.className = "print-caption";
+      if (state.captionFont === "hand") stripCaptionPreview.classList.add("font-hand");
+      if (state.captionFont === "mono") stripCaptionPreview.classList.add("font-mono");
+    });
+  });
+
+  // =========================================================================
+  // Purikura Doodle Brush Canvas
+  // =========================================================================
+  const doodleCanvas = document.getElementById("doodleCanvas");
+  const doodleBar = document.getElementById("doodleBar");
+  const doodleToggleBtn = document.getElementById("doodleToggleBtn");
+
+  function syncDoodleSize() {
+    const r = boothStrip.getBoundingClientRect();
+    const w = Math.max(100, Math.round(r.width * 2));
+    const h = Math.max(100, Math.round(r.height * 2));
+    if (doodleCanvas.width !== w || doodleCanvas.height !== h) {
+      doodleCanvas.width = w;
+      doodleCanvas.height = h;
+      redrawDoodles();
+    }
+  }
+
+  function redrawDoodles() {
+    const ctx = doodleCanvas.getContext("2d");
+    ctx.clearRect(0, 0, doodleCanvas.width, doodleCanvas.height);
+    for (const stroke of state.doodleStrokes) {
+      if (stroke.points.length < 2) continue;
+      ctx.save();
+      ctx.strokeStyle = stroke.color;
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(stroke.points[0].x * doodleCanvas.width, stroke.points[0].y * doodleCanvas.height);
+      for (let i = 1; i < stroke.points.length; i++) {
+        ctx.lineTo(stroke.points[i].x * doodleCanvas.width, stroke.points[i].y * doodleCanvas.height);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function setDoodleMode(active) {
+    state.doodleActive = active;
+    doodleBar.hidden = !active;
+    doodleCanvas.classList.toggle("is-drawing", active);
+    doodleToggleBtn.classList.toggle("btn-accent-soft", active);
+    if (active) {
+      selectSticker(null);
+      syncDoodleSize();
+      showToast("Doodle Mode", "Draw directly on your print with finger or mouse!");
+    }
+  }
+
+  doodleToggleBtn.addEventListener("click", () => setDoodleMode(!state.doodleActive));
+  document.getElementById("doneDoodleBtn").addEventListener("click", () => setDoodleMode(false));
+  document.getElementById("undoDoodleBtn").addEventListener("click", () => {
+    state.doodleStrokes.pop();
+    redrawDoodles();
+  });
+  document.getElementById("clearDoodleBtn").addEventListener("click", () => {
+    state.doodleStrokes = [];
+    redrawDoodles();
+  });
+
+  document.querySelectorAll("[data-brush-color]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.brushColor = btn.dataset.brushColor;
+      document.querySelectorAll("[data-brush-color]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    });
+  });
+
+  let activeStroke = null;
+  doodleCanvas.addEventListener("pointerdown", (e) => {
+    if (!state.doodleActive) return;
+    syncDoodleSize();
+    doodleCanvas.setPointerCapture(e.pointerId);
+    const r = doodleCanvas.getBoundingClientRect();
+    activeStroke = {
+      color: state.brushColor,
+      points: [{ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }]
+    };
+    state.doodleStrokes.push(activeStroke);
+  });
+
+  doodleCanvas.addEventListener("pointermove", (e) => {
+    if (!activeStroke) return;
+    const r = doodleCanvas.getBoundingClientRect();
+    activeStroke.points.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+    redrawDoodles();
+  });
+
+  doodleCanvas.addEventListener("pointerup", () => { activeStroke = null; });
+  doodleCanvas.addEventListener("pointercancel", () => { activeStroke = null; });
 
   // =========================================================================
   // Toast
@@ -347,11 +519,11 @@
         empty.textContent = `SHOT 0${i + 1}`;
         slot.appendChild(empty);
       }
-      if (state.layout === "botanical6" || state.layout === "postage6" || state.layout === "film6" || state.layout === "vintage4") {
+      if (["grid4", "grid6", "postage4", "postage6", "film6", "vintage4"].includes(state.layout)) {
         const badge = document.createElement("span");
         badge.className = "slot-spec-num";
         badge.textContent =
-          state.layout === "postage6" ? `0${i + 1}¢` : state.layout === "film6" ? `0${i + 1}A` : `FIG. ${romans[i]}`;
+          state.layout.startsWith("postage") ? `0${i + 1}¢` : state.layout === "film6" ? `0${i + 1}A` : `FIG. ${romans[i]}`;
         slot.appendChild(badge);
       }
       slot.addEventListener("click", () => {
@@ -432,26 +604,31 @@
   function run5sCaptureWith3sGif() {
     return new Promise((resolve) => {
       const clipFrames = [];
-      let secondsLeft = 5;
+      let secondsLeft = state.timerSeconds;
       let recInterval = null;
 
+      const startGifRec = () => {
+        if (recInterval) return;
+        gifRecBadge.hidden = false;
+        countdownSub.textContent = "● RECORDING 3s GIF";
+        const first = grabVideoFrame(320, 0.72);
+        if (first) clipFrames.push(first);
+        recInterval = setInterval(() => {
+          const f = grabVideoFrame(320, 0.72);
+          if (f && clipFrames.length < 13) clipFrames.push(f);
+        }, 240);
+      };
+
       countdownOverlay.hidden = false;
-      countdownNumber.textContent = "5";
-      countdownSub.textContent = "GET READY";
-      gifRecBadge.hidden = true;
+      countdownNumber.textContent = String(secondsLeft);
+      countdownSub.textContent = secondsLeft <= 3 ? "● RECORDING 3s GIF" : "GET READY";
+      gifRecBadge.hidden = secondsLeft > 3;
+      playBeep(secondsLeft <= 3 ? 820 : 620, 0.08);
+      if (secondsLeft <= 3) startGifRec();
 
       const tick = setInterval(() => {
         secondsLeft -= 1;
-        if (secondsLeft === 3) {
-          gifRecBadge.hidden = false;
-          countdownSub.textContent = "● RECORDING 3s GIF";
-          const first = grabVideoFrame(320, 0.72);
-          if (first) clipFrames.push(first);
-          recInterval = setInterval(() => {
-            const f = grabVideoFrame(320, 0.72);
-            if (f && clipFrames.length < 13) clipFrames.push(f);
-          }, 240);
-        }
+        if (secondsLeft === 3) startGifRec();
 
         if (secondsLeft <= 0) {
           clearInterval(tick);
@@ -459,11 +636,13 @@
           countdownOverlay.hidden = true;
           gifRecBadge.hidden = true;
           triggerFlash();
+          playShutterClick();
           const still = grabVideoFrame(1080, 0.92);
           if (still) clipFrames.push(grabVideoFrame(320, 0.75) || still);
           resolve({ still, clipFrames });
         } else {
           countdownNumber.textContent = String(secondsLeft);
+          playBeep(secondsLeft <= 3 ? 820 : 620, 0.08);
         }
       }, 1000);
     });
@@ -694,9 +873,13 @@
   });
 
   // =========================================================================
-  // 26 Refined Stickers + Truly Randomized "Auto Sticker" Generator
+  // 45 Stickers (19 Die-Cut Vinyl/PNG + 26 Refined Editorial) + Random Auto Sticker
   // =========================================================================
-  const stickerCatalog = Array.isArray(window.PETAL_STICKERS) ? window.PETAL_STICKERS : [];
+  const stickerCatalog = [
+    ...(Array.isArray(window.PNG_STICKERS) ? window.PNG_STICKERS : []),
+    ...(Array.isArray(window.DIECUT_STICKERS) ? window.DIECUT_STICKERS : []),
+    ...(Array.isArray(window.PETAL_STICKERS) ? window.PETAL_STICKERS : [])
+  ];
   let activeStickerCategory = "all";
 
   function renderStickerTray() {
@@ -731,9 +914,9 @@
     });
   });
 
-  function createSticker(src, xPct, yPct, size = 76, angle = 0) {
+  function createSticker(src, xPct, yPct, size = 76, angle = 0, flipX = false) {
     const id = `orn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    state.stickers.push({ id, src, xPct, yPct, size, angle });
+    state.stickers.push({ id, src, xPct, yPct, size, angle, flipX });
     renderStickers();
     selectSticker(id);
   }
@@ -761,7 +944,7 @@
       wrap.style.left = `${item.xPct}%`;
       wrap.style.top = `${item.yPct}%`;
       wrap.style.width = `${item.size}px`;
-      wrap.style.transform = `translate(-50%, -50%) rotate(${item.angle}deg)`;
+      wrap.style.transform = `translate(-50%, -50%) rotate(${item.angle}deg) scaleX(${item.flipX ? -1 : 1})`;
 
       const img = document.createElement("img");
       img.src = item.src;
@@ -812,7 +995,20 @@
     if (!item) return;
     item.angle = Number(stickerAngleSlider.value);
     const el = stickerLayer.querySelector(`[data-sticker-id="${item.id}"]`);
-    if (el) el.style.transform = `translate(-50%, -50%) rotate(${item.angle}deg)`;
+    if (el) el.style.transform = `translate(-50%, -50%) rotate(${item.angle}deg) scaleX(${item.flipX ? -1 : 1})`;
+  });
+
+  document.getElementById("flipStickerBtn").addEventListener("click", () => {
+    const item = state.stickers.find((s) => s.id === state.selectedStickerId);
+    if (!item) return;
+    item.flipX = !item.flipX;
+    renderStickers();
+  });
+
+  document.getElementById("dupStickerBtn").addEventListener("click", () => {
+    const item = state.stickers.find((s) => s.id === state.selectedStickerId);
+    if (!item) return;
+    createSticker(item.src, Math.min(95, item.xPct + 7), Math.min(95, item.yPct + 7), item.size, item.angle, item.flipX);
   });
 
   deleteStickerBtn.addEventListener("click", () => {
@@ -892,48 +1088,7 @@
 
   function traceSlotPath(ctx, layoutKey, idx, x, y, w, h, scale) {
     ctx.beginPath();
-    const isArch =
-      (layoutKey === "botanical6" && idx === 0) ||
-      (layoutKey === "collage5" && idx === 0) ||
-      (layoutKey === "ribbon6" && (idx === 0 || idx === 3 || idx === 4)) ||
-      (layoutKey === "celestial3" && idx === 1) ||
-      (layoutKey === "strip4" && idx === 0) ||
-      (layoutKey === "duet2" && idx === 0) ||
-      layoutKey === "window3";
-
-    const isOval =
-      (layoutKey === "botanical6" && idx === 4) ||
-      (layoutKey === "ribbon6" && (idx === 1 || idx === 2 || idx === 5)) ||
-      (layoutKey === "mirror4" && idx === 2) ||
-      (layoutKey === "celestial3" && idx === 0);
-
-    const isPill =
-      (layoutKey === "celestial3" && idx === 2) ||
-      (layoutKey === "gallery5" && idx === 2) ||
-      (layoutKey === "collage5" && idx === 3);
-
-    if (isOval) {
-      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-    } else if (isArch) {
-      const rTop = Math.min(w / 2, h * 0.45);
-      ctx.moveTo(x, y + rTop);
-      ctx.arc(x + w / 2, y + rTop, w / 2, Math.PI, 0, false);
-      ctx.lineTo(x + w, y + h - 8 * scale);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - 8 * scale, y + h);
-      ctx.lineTo(x + 8 * scale, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - 8 * scale);
-      ctx.closePath();
-    } else if (isPill) {
-      ctx.roundRect(x, y, w, h, h / 2);
-    } else if (layoutKey === "mirror4" && idx === 0) {
-      ctx.roundRect(x, y, w, h, [80 * scale, 14 * scale, 14 * scale, 14 * scale]);
-    } else if (layoutKey === "mirror4" && idx === 1) {
-      ctx.roundRect(x, y, w, h, [14 * scale, 80 * scale, 14 * scale, 14 * scale]);
-    } else if (layoutKey === "mirror4" && idx === 3) {
-      ctx.roundRect(x, y, w, h, [14 * scale, 14 * scale, 52 * scale, 14 * scale]);
-    } else {
-      ctx.roundRect(x, y, w, h, 8 * scale);
-    }
+    ctx.roundRect(x, y, w, h, 3 * scale);
   }
 
   async function drawCoverPhoto(ctx, dataUrl, ix, iy, iw, ih, zoom = 1) {
@@ -967,8 +1122,8 @@
     ctx.fillStyle = theme.printBg;
     ctx.fillRect(0, 0, W, H);
 
-    // Refined Frame Linework & Decorative Borders
-    if (["botanical6", "gallery5", "window3", "duet2", "magazine4", "staircase6"].includes(state.layout)) {
+    // Refined Square Frame Linework & Borders
+    if (["grid4", "grid6", "duet2", "magazine4", "strip4", "checker4"].includes(state.layout)) {
       ctx.strokeStyle = theme.gold;
       ctx.lineWidth = 1.4 * scale;
       ctx.strokeRect(7 * scale, 7 * scale, W - 14 * scale, H - 14 * scale);
@@ -982,22 +1137,11 @@
       ctx.strokeStyle = theme.printLine;
       ctx.lineWidth = 1.2 * scale;
       ctx.strokeRect(13 * scale, 13 * scale, W - 26 * scale, H - 26 * scale);
-    } else if (state.layout === "ribbon6") {
-      ctx.strokeStyle = theme.printAccent;
-      ctx.lineWidth = 2 * scale;
-      ctx.setLineDash([3 * scale, 4 * scale]);
-      ctx.strokeRect(4 * scale, 4 * scale, W - 8 * scale, H - 8 * scale);
-      ctx.setLineDash([]);
-      ctx.strokeStyle = theme.gold;
-      ctx.lineWidth = 1 * scale;
-      ctx.strokeRect(9 * scale, 9 * scale, W - 18 * scale, H - 18 * scale);
     } else if (state.layout === "film6") {
       ctx.fillStyle = "#ffffff";
-      for (let y = 14 * scale; y < H - 10 * scale; y += 24 * scale) {
-        ctx.beginPath();
-        ctx.arc(10 * scale, y, 4.2 * scale, 0, Math.PI * 2);
-        ctx.arc(W - 10 * scale, y, 4.2 * scale, 0, Math.PI * 2);
-        ctx.fill();
+      for (let y = 14 * scale; y < H - 10 * scale; y += 22 * scale) {
+        ctx.fillRect(7 * scale, y, 8 * scale, 8 * scale);
+        ctx.fillRect(W - 15 * scale, y, 8 * scale, 8 * scale);
       }
     } else if (state.layout === "polaroid4") {
       ctx.fillStyle = theme.slotBg;
@@ -1009,8 +1153,8 @@
       ctx.lineWidth = 1.5 * scale;
       ctx.setLineDash([5 * scale, 5 * scale]);
       ctx.beginPath();
-      ctx.moveTo(14 * scale, H * 0.72);
-      ctx.lineTo(W - 14 * scale, H * 0.72);
+      ctx.moveTo(14 * scale, H * 0.74);
+      ctx.lineTo(W - 14 * scale, H * 0.74);
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -1018,9 +1162,9 @@
     // Typography
     ctx.fillStyle = theme.printAccent;
     ctx.font = `500 ${9.5 * scale}px monospace`;
-    ctx.textAlign = state.layout === "celestial3" ? "center" : "left";
-    ctx.fillText(theme.tag, state.layout === "celestial3" ? W / 2 : 18 * scale, 25 * scale);
-    if (state.layout !== "celestial3") {
+    ctx.textAlign = "left";
+    ctx.fillText(theme.tag, 18 * scale, 25 * scale);
+    if (state.showDate) {
       ctx.textAlign = "right";
       ctx.fillText(stripDate.textContent, W - 18 * scale, 25 * scale);
     }
@@ -1033,9 +1177,15 @@
     }
 
     ctx.fillStyle = theme.printFg;
-    ctx.font = `italic 600 ${17 * scale}px "Cormorant Garamond", Georgia, serif`;
-    ctx.textAlign = state.layout === "celestial3" ? "center" : "left";
-    ctx.fillText(stripCaptionPreview.textContent, state.layout === "celestial3" ? W / 2 : 18 * scale, H - 17 * scale);
+    if (state.captionFont === "hand") {
+      ctx.font = `700 ${21 * scale}px "Caveat", cursive`;
+    } else if (state.captionFont === "mono") {
+      ctx.font = `500 ${11 * scale}px monospace`;
+    } else {
+      ctx.font = `italic 600 ${17 * scale}px "Cormorant Garamond", Georgia, serif`;
+    }
+    ctx.textAlign = "left";
+    ctx.fillText(stripCaptionPreview.textContent, 18 * scale, H - 17 * scale);
 
     // Slots
     const slotEls = Array.from(photoSlotsEl.querySelectorAll(".photo-slot"));
@@ -1082,6 +1232,25 @@
       ctx.restore();
     }
 
+    // Doodles
+    if (state.doodleStrokes.length > 0) {
+      for (const stroke of state.doodleStrokes) {
+        if (stroke.points.length < 2) continue;
+        ctx.save();
+        ctx.strokeStyle = stroke.color;
+        ctx.lineWidth = 3 * scale;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(stroke.points[0].x * W, stroke.points[0].y * H);
+        for (let i = 1; i < stroke.points.length; i++) {
+          ctx.lineTo(stroke.points[i].x * W, stroke.points[i].y * H);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // Stickers
     for (const item of state.stickers) {
       try {
@@ -1093,6 +1262,7 @@
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate((item.angle * Math.PI) / 180);
+        if (item.flipX) ctx.scale(-1, 1);
         ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
       } catch {
@@ -1226,13 +1396,79 @@
     closeTopLayer(exportDialog);
   });
 
+  async function sharePngMobile() {
+    selectSticker(null);
+    await renderStripToCanvas(exportCanvas, 2.4);
+    const filename = `atelier-fleur-${state.theme}-${state.layout}.png`;
+    exportCanvas.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], filename, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "Atelier Fleur Photobooth" });
+          showToast("Shared!", "Opened mobile share sheet.");
+          return;
+        } catch {
+          // User cancelled share
+          return;
+        }
+      }
+      downloadBlob(blob, filename);
+      showToast("Saved PNG", "Share sheet unavailable on this browser; downloaded instead.");
+    }, "image/png");
+  }
+
+  let livePreviewTimer = null;
+  function stopLivePreview() {
+    if (livePreviewTimer) {
+      clearInterval(livePreviewTimer);
+      livePreviewTimer = null;
+    }
+    const btn = document.getElementById("playLivePreviewBtn");
+    if (btn) btn.textContent = "Play GIF";
+  }
+
+  document.getElementById("playLivePreviewBtn").addEventListener("click", () => {
+    const btn = document.getElementById("playLivePreviewBtn");
+    if (livePreviewTimer) {
+      stopLivePreview();
+      renderStripToCanvas(exportCanvas, 2.2);
+      return;
+    }
+    btn.textContent = "Stop GIF";
+    const slotCount = LAYOUT_MAP[state.layout].slots;
+    let tick = 0;
+    livePreviewTimer = setInterval(async () => {
+      const framePhotos = [];
+      for (let s = 0; s < slotCount; s++) {
+        const clip = state.liveClips[s];
+        if (Array.isArray(clip) && clip.length > 0) {
+          framePhotos.push(clip[tick % clip.length]);
+        } else {
+          framePhotos.push(getActivePhotoList()[s] || null);
+        }
+      }
+      const hasLive = state.liveClips.some((c) => Array.isArray(c) && c.length > 1);
+      const zoom = hasLive ? 1 : 1 + Math.sin((tick / 10) * Math.PI * 2) * 0.035;
+      await renderStripToCanvas(exportCanvas, 1.4, framePhotos, zoom);
+      tick += 1;
+    }, 220);
+  });
+
   document.getElementById("openExportBtn").addEventListener("click", async () => {
     selectSticker(null);
+    stopLivePreview();
     await renderStripToCanvas(exportCanvas, 2.2);
     exportDialog.showModal();
   });
 
-  document.getElementById("closeExportBtn").addEventListener("click", () => closeTopLayer(exportDialog));
+  document.getElementById("closeExportBtn").addEventListener("click", () => {
+    stopLivePreview();
+    closeTopLayer(exportDialog);
+  });
+  exportDialog.addEventListener("close", stopLivePreview);
+
+  document.getElementById("sharePngBtn").addEventListener("click", sharePngMobile);
   document.getElementById("quickDownloadBtn").addEventListener("click", exportPng);
   document.getElementById("downloadPngBtn").addEventListener("click", exportPng);
   document.getElementById("downloadGifBtn").addEventListener("click", exportLiveGif);
@@ -1248,6 +1484,6 @@
   generateSamplePreviewPhotos();
   setTheme("porcelain");
   setFilter("cream");
-  setLayout("botanical6");
+  setLayout("grid4");
   randomizeAutoStickers(true);
 })();
