@@ -1,0 +1,1253 @@
+(() => {
+  "use strict";
+
+  const root = document.documentElement;
+
+  // =========================================================================
+  // 10 Curated Bright Editorial Palettes
+  // =========================================================================
+  const THEMES = [
+    { id: "porcelain", name: "Porcelain Rose", tag: "PORCELAIN ROSE", swatch: "#c87483", printBg: "#fffaf8", printFg: "#2b1f23", printAccent: "#c87483", printLine: "#e4cdd2", slotBg: "#f5e8eb", gold: "#c4a068" },
+    { id: "celadon", name: "Celadon Mist", tag: "CELADON MIST", swatch: "#4f7d64", printBg: "#fbfdfb", printFg: "#1f3027", printAccent: "#4f7d64", printLine: "#c7dbc9", slotBg: "#e6f0e8", gold: "#b8a072" },
+    { id: "azure", name: "Azure Fresco", tag: "AZURE FRESCO", swatch: "#4f74c4", printBg: "#fafcff", printFg: "#1d2842", printAccent: "#4f74c4", printLine: "#c8d7f2", slotBg: "#e6eefb", gold: "#9aa7bf" },
+    { id: "apricot", name: "Apricot Linen", tag: "APRICOT LINEN", swatch: "#d47555", printBg: "#fffcf7", printFg: "#38261c", printAccent: "#d47555", printLine: "#ecd2bf", slotBg: "#f6e7da", gold: "#c99b56" },
+    { id: "lavender", name: "Wisteria Silk", tag: "WISTERIA SILK", swatch: "#8464bf", printBg: "#fcfaff", printFg: "#2c213d", printAccent: "#8464bf", printLine: "#dcd0f2", slotBg: "#efe9fa", gold: "#c2a887" },
+    { id: "butter", name: "Chamomile Milk", tag: "CHAMOMILE MILK", swatch: "#c9922c", printBg: "#fffdf5", printFg: "#3a301e", printAccent: "#c9922c", printLine: "#efe0b0", slotBg: "#f9f2d8", gold: "#cfa349" },
+    { id: "pistachio", name: "Pistachio Gelato", tag: "PISTACHIO GELATO", swatch: "#6c9a55", printBg: "#fafdf8", printFg: "#243322", printAccent: "#6c9a55", printLine: "#d2e6c5", slotBg: "#eaf4e3", gold: "#b9a468" },
+    { id: "coral", name: "Sorbet Peony", tag: "SORBET PEONY", swatch: "#df6c63", printBg: "#fffaf9", printFg: "#3b2220", printAccent: "#df6c63", printLine: "#f2d0cb", slotBg: "#faeae7", gold: "#d2a46e" },
+    { id: "pearl", name: "Oyster Pearl", tag: "OYSTER PEARL", swatch: "#8c7b6b", printBg: "#ffffff", printFg: "#262422", printAccent: "#8c7b6b", printLine: "#ded9d2", slotBg: "#f2efeb", gold: "#b8a382" },
+    { id: "skyberry", name: "Hydrangea Dew", tag: "HYDRANGEA DEW", swatch: "#9c5b8c", printBg: "#f9fbff", printFg: "#24233b", printAccent: "#9c5b8c", printLine: "#d4d8ee", slotBg: "#eaeff9", gold: "#9eb3cc" }
+  ];
+  const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.id, t]));
+
+  // =========================================================================
+  // 16 Distinct Refined Sculptural Frames (2, 3, 4, 5 & 6 Shots)
+  // =========================================================================
+  const LAYOUTS = [
+    { id: "botanical6", label: "Herbarium VI", slots: 6, desc: "Double-gold arch & circle masonry" },
+    { id: "ribbon6", label: "Atelier Lace VI", slots: 6, desc: "Alternating arches, ovals & lace" },
+    { id: "postage6", label: "Porcelain Stamps", slots: 6, desc: "Perforated vintage stamp sheet" },
+    { id: "film6", label: "Cinema Contact VI", slots: 6, desc: "2x3 35mm pastel sprocket roll" },
+    { id: "staircase6", label: "Editorial Cascade", slots: 6, desc: "Staggered diagonal art sheet" },
+    { id: "gallery5", label: "Museum Quintet", slots: 5, desc: "2 top + panoramic pill + 2 bottom" },
+    { id: "collage5", label: "Asymmetric Loft V", slots: 5, desc: "Tall arch hero + golden ratio grid" },
+    { id: "vintage4", label: "Archival Mat IV", slots: 4, desc: "Beveled museum mat + gold border" },
+    { id: "magazine4", label: "Atelier Cover", slots: 4, desc: "Editorial masthead + hero & trio" },
+    { id: "mirror4", label: "Baroque Mirror", slots: 4, desc: "Sculpted dome filigree cutouts" },
+    { id: "ticket4", label: "Gallery Ticket", slots: 4, desc: "Notched stub & tear-off line" },
+    { id: "polaroid4", label: "Sunlit Polaroids", slots: 4, desc: "Gingham linen + tilted prints" },
+    { id: "strip4", label: "Classic 4-Cut Tall", slots: 4, desc: "Slim vertical arch strip" },
+    { id: "window3", label: "Parisian Window", slots: 3, desc: "3 tall French cathedral arches" },
+    { id: "celestial3", label: "Celestial Triptych", slots: 3, desc: "Moon circle, arch & pill" },
+    { id: "duet2", label: "Editorial Duet", slots: 2, desc: "Arch hero + overlapping inset" }
+  ];
+  const LAYOUT_MAP = Object.fromEntries(LAYOUTS.map((l) => [l.id, l]));
+
+  // =========================================================================
+  // 16 Curated Filters
+  // =========================================================================
+  const FILTER_PRESETS = [
+    { id: "raw", label: "Raw", swatch: "#cbd5e1", css: "none" },
+    { id: "cream", label: "Alabaster", swatch: "#f3e5d0", css: "brightness(1.07) contrast(0.95) sepia(0.14) saturate(1.08)" },
+    { id: "peach", label: "Rose Milk", swatch: "#e8a8b4", css: "sepia(0.18) saturate(1.32) hue-rotate(-14deg) brightness(1.06)" },
+    { id: "portra", label: "Portra 400", swatch: "#dfa468", css: "sepia(0.2) contrast(1.06) saturate(1.18) brightness(1.05)" },
+    { id: "celadon", label: "Jade Film", swatch: "#8cb39c", css: "sepia(0.14) hue-rotate(46deg) saturate(1.12) brightness(1.05)" },
+    { id: "fresco", label: "Paris Sky", swatch: "#8caae0", css: "brightness(1.06) contrast(1.05) saturate(1.14) hue-rotate(10deg)" },
+    { id: "silk", label: "Soft Silk", swatch: "#f5dce4", css: "brightness(1.12) contrast(0.9) saturate(1.12) sepia(0.1)" },
+    { id: "fuji", label: "Fuji Pro", swatch: "#6eb89a", css: "contrast(1.08) saturate(1.28) brightness(1.05) hue-rotate(-5deg)" },
+    { id: "golden", label: "Sunlit", swatch: "#e5b567", css: "sepia(0.28) saturate(1.36) contrast(1.05) brightness(1.06)" },
+    { id: "lilac", label: "Iris Haze", swatch: "#bca8e6", css: "brightness(1.05) sepia(0.18) hue-rotate(246deg) saturate(1.24)" },
+    { id: "vintage", label: "1998 Cam", swatch: "#c99666", css: "sepia(0.28) contrast(1.1) brightness(1.04) saturate(0.88)" },
+    { id: "editorial", label: "Silver Print", swatch: "#94a3b8", css: "grayscale(1) contrast(1.18) brightness(1.06)" },
+    { id: "leica", label: "Gallery B&W", swatch: "#475569", css: "grayscale(1) contrast(1.42) brightness(0.98)" },
+    { id: "cyan", label: "Cyanotype", swatch: "#5a8cd4", css: "grayscale(0.8) sepia(0.6) hue-rotate(175deg) saturate(2.0) brightness(1.05)" },
+    { id: "apricot", label: "Apricot", swatch: "#e59876", css: "sepia(0.24) saturate(1.4) hue-rotate(-10deg) brightness(1.05)" },
+    { id: "dream", label: "Porcelain", swatch: "#e2d5d8", css: "brightness(1.1) contrast(0.94) saturate(0.82) sepia(0.08)" }
+  ];
+  const FILTERS = Object.fromEntries(FILTER_PRESETS.map((f) => [f.id, f.css]));
+
+  // =========================================================================
+  // State & DOM
+  // =========================================================================
+  const state = {
+    theme: "porcelain",
+    layout: "botanical6",
+    filter: "cream",
+    mirrored: true,
+    facingMode: "user",
+    usingSamplePreview: true,
+    samplePhotos: [],
+    photos: [],
+    liveClips: [],
+    activeSlotIndex: 0,
+    pendingReview: null, // { slotIndex, still, clipFrames }
+    stickers: [],
+    selectedStickerId: null,
+    stream: null,
+    isCapturing: false
+  };
+
+  const shutterFlash = document.getElementById("shutterFlash");
+  const cameraVideo = document.getElementById("cameraVideo");
+  const viewfinderShell = document.getElementById("viewfinderShell");
+  const cameraPlaceholder = document.getElementById("cameraPlaceholder");
+  const countdownOverlay = document.getElementById("countdownOverlay");
+  const countdownNumber = document.getElementById("countdownNumber");
+  const countdownSub = document.getElementById("countdownSub");
+  const gifRecBadge = document.getElementById("gifRecBadge");
+  const shotReviewOverlay = document.getElementById("shotReviewOverlay");
+  const shotReviewImg = document.getElementById("shotReviewImg");
+  const shotReviewLabel = document.getElementById("shotReviewLabel");
+  const retakeShotBtn = document.getElementById("retakeShotBtn");
+  const doneShotBtn = document.getElementById("doneShotBtn");
+  const snapOneBtn = document.getElementById("snapOneBtn");
+  const gifStatusPill = document.getElementById("gifStatusPill");
+  const gifProgressText = document.getElementById("gifProgressText");
+
+  const slotStatusBadge = document.getElementById("slotStatusBadge");
+  const hudFilterLabel = document.getElementById("hudFilterLabel");
+  const hudFrameLabel = document.getElementById("hudFrameLabel");
+  const filterBar = document.getElementById("filterBar");
+  const frameCatalog = document.getElementById("frameCatalog");
+
+  const paletteTrigger = document.getElementById("paletteTrigger");
+  const paletteMenu = document.getElementById("paletteMenu");
+  const activePaletteDot = document.getElementById("activePaletteDot");
+  const activePaletteName = document.getElementById("activePaletteName");
+
+  const boothStrip = document.getElementById("boothStrip");
+  const stripThemeTag = document.getElementById("stripThemeTag");
+  const stripDate = document.getElementById("stripDate");
+  const photoSlotsEl = document.getElementById("photoSlots");
+  const stripCaptionInput = document.getElementById("stripCaptionInput");
+  const stripCaptionPreview = document.getElementById("stripCaptionPreview");
+  const stickerLayer = document.getElementById("stickerLayer");
+  const stickerTray = document.getElementById("stickerTray");
+
+  const stickerInspector = document.getElementById("stickerInspector");
+  const stickerSizeSlider = document.getElementById("stickerSizeSlider");
+  const stickerAngleSlider = document.getElementById("stickerAngleSlider");
+  const deleteStickerBtn = document.getElementById("deleteStickerBtn");
+
+  const exportDialog = document.getElementById("exportDialog");
+  const exportCanvas = document.getElementById("exportCanvas");
+  const toastStack = document.getElementById("toastStack");
+
+  const now = new Date();
+  stripDate.textContent = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
+
+  // =========================================================================
+  // Toast
+  // =========================================================================
+  function showToast(title, bodyText) {
+    const el = document.createElement("div");
+    el.className = "atelier-toast";
+    const t = document.createElement("strong");
+    t.textContent = title;
+    const b = document.createElement("span");
+    b.textContent = bodyText;
+    el.append(t, b);
+    const dismiss = () => {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.2s ease";
+      setTimeout(() => el.remove(), 200);
+    };
+    el.addEventListener("click", dismiss);
+    toastStack.appendChild(el);
+    while (toastStack.children.length > 3) toastStack.firstElementChild.remove();
+    setTimeout(dismiss, 3000);
+  }
+
+  // =========================================================================
+  // Synchronized Bottom Dock & Top 4-Step Guide Navigation
+  // =========================================================================
+  function switchDock(paneName) {
+    document.querySelectorAll("[data-dock]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.dock === paneName);
+    });
+    document.querySelectorAll("[data-step-jump]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.stepJump === paneName);
+    });
+    document.querySelectorAll("[data-pane]").forEach((pane) => {
+      pane.hidden = pane.dataset.pane !== paneName;
+    });
+  }
+
+  document.querySelectorAll("[data-dock]").forEach((btn) => {
+    btn.addEventListener("click", () => switchDock(btn.dataset.dock));
+  });
+  document.querySelectorAll("[data-step-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => switchDock(btn.dataset.stepJump));
+  });
+
+  // =========================================================================
+  // Palette Dropdown (10 Bright Palettes)
+  // =========================================================================
+  function renderPaletteMenu() {
+    paletteMenu.innerHTML = "";
+    THEMES.forEach((t) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "palette-option";
+      btn.setAttribute("role", "option");
+      if (t.id === state.theme) btn.classList.add("is-active");
+      btn.innerHTML = `<span class="palette-opt-left"><span class="swatch-dot" style="background:${t.swatch}"></span><span>${t.name}</span></span>`;
+      btn.addEventListener("click", () => {
+        setTheme(t.id);
+        togglePaletteMenu(false);
+        showToast("Palette", t.name);
+      });
+      paletteMenu.appendChild(btn);
+    });
+  }
+
+  function togglePaletteMenu(force) {
+    const next = typeof force === "boolean" ? force : paletteMenu.hidden;
+    paletteMenu.hidden = !next;
+    paletteTrigger.setAttribute("aria-expanded", String(next));
+  }
+
+  paletteTrigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    togglePaletteMenu();
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#paletteDropdown")) togglePaletteMenu(false);
+  });
+
+  function setTheme(themeKey) {
+    const t = THEME_MAP[themeKey];
+    if (!t) return;
+    state.theme = themeKey;
+    root.dataset.theme = themeKey;
+    stripThemeTag.textContent = t.tag;
+    activePaletteDot.style.background = t.swatch;
+    activePaletteName.textContent = t.name.split(" ")[0];
+    renderPaletteMenu();
+  }
+
+  // =========================================================================
+  // 16 Sculptural Frames Catalog
+  // =========================================================================
+  function renderFrameCatalog() {
+    frameCatalog.innerHTML = "";
+    LAYOUTS.forEach((l) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "frame-card";
+      if (l.id === state.layout) btn.classList.add("is-active");
+      btn.dataset.layoutPick = l.id;
+      btn.innerHTML = `<span class="mono-index">${l.slots} SHOTS</span><strong>${l.label}</strong><span>${l.desc}</span>`;
+      btn.addEventListener("click", () => setLayout(l.id));
+      frameCatalog.appendChild(btn);
+    });
+  }
+
+  function setLayout(layoutKey) {
+    const l = LAYOUT_MAP[layoutKey];
+    if (!l) return;
+    state.layout = layoutKey;
+    boothStrip.dataset.layout = layoutKey;
+    boothStrip.className = `art-print layout-${layoutKey}`;
+    hudFrameLabel.textContent = `${l.label} • ${l.slots} Shots`;
+    frameCatalog.querySelectorAll("[data-layout-pick]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.layoutPick === layoutKey);
+    });
+    renderPhotoSlots();
+  }
+
+  // =========================================================================
+  // 16 Filters
+  // =========================================================================
+  function renderFilterBar() {
+    filterBar.innerHTML = "";
+    FILTER_PRESETS.forEach((preset) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "filter-pill";
+      if (preset.id === state.filter) btn.classList.add("is-active");
+      btn.dataset.filter = preset.id;
+      const dot = document.createElement("span");
+      dot.className = "filter-dot";
+      dot.style.background = preset.swatch;
+      const text = document.createElement("span");
+      text.textContent = preset.label;
+      btn.append(dot, text);
+      btn.addEventListener("click", () => setFilter(preset.id));
+      filterBar.appendChild(btn);
+    });
+  }
+
+  function setFilter(filterKey) {
+    const preset = FILTER_PRESETS.find((f) => f.id === filterKey);
+    if (!preset) return;
+    state.filter = filterKey;
+    cameraVideo.style.filter = preset.css;
+    hudFilterLabel.textContent = preset.label;
+    filterBar.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.filter === filterKey);
+    });
+    renderPhotoSlots();
+  }
+
+  stripCaptionInput.addEventListener("input", () => {
+    stripCaptionPreview.textContent = stripCaptionInput.value.trim() || "petals in afternoon light";
+  });
+
+  document.getElementById("mirrorToggle").addEventListener("change", (e) => {
+    state.mirrored = e.target.checked;
+    viewfinderShell.classList.toggle("is-mirrored", state.mirrored);
+  });
+  viewfinderShell.classList.toggle("is-mirrored", state.mirrored);
+
+  // =========================================================================
+  // Photo Slots (Shows Sample Preview before first take; switches to real photos once started)
+  // =========================================================================
+  function getActivePhotoList() {
+    return state.usingSamplePreview ? state.samplePhotos : state.photos;
+  }
+
+  function updateShutterButtonLabel() {
+    const maxSlots = LAYOUT_MAP[state.layout].slots;
+    if (state.usingSamplePreview) {
+      snapOneBtn.textContent = `Start Photo (1 / ${maxSlots})`;
+    } else if (state.activeSlotIndex < maxSlots) {
+      snapOneBtn.textContent = `Take Shot ${state.activeSlotIndex + 1} / ${maxSlots}`;
+    } else {
+      snapOneBtn.textContent = `Retake From Shot 1`;
+    }
+  }
+
+  function renderPhotoSlots() {
+    const count = LAYOUT_MAP[state.layout].slots;
+    const displayPhotos = getActivePhotoList();
+    photoSlotsEl.innerHTML = "";
+    const romans = ["I", "II", "III", "IV", "V", "VI"];
+
+    for (let i = 0; i < count; i++) {
+      const slot = document.createElement("div");
+      slot.className = "photo-slot";
+      slot.title = `Tap to take / retake shot ${i + 1}`;
+      const dataUrl = displayPhotos[i];
+      if (dataUrl) {
+        const img = document.createElement("img");
+        img.src = dataUrl;
+        img.alt = state.usingSamplePreview ? `Sample preview ${i + 1}` : `Portrait ${i + 1}`;
+        img.style.filter = FILTERS[state.filter] || "none";
+        slot.appendChild(img);
+        if (state.usingSamplePreview && i === 0) {
+          const sampleBadge = document.createElement("span");
+          sampleBadge.className = "sample-tag";
+          sampleBadge.textContent = "PREVIEW";
+          slot.appendChild(sampleBadge);
+        }
+      } else {
+        const empty = document.createElement("span");
+        empty.className = "slot-empty-num";
+        empty.textContent = `SHOT 0${i + 1}`;
+        slot.appendChild(empty);
+      }
+      if (state.layout === "botanical6" || state.layout === "postage6" || state.layout === "film6" || state.layout === "vintage4") {
+        const badge = document.createElement("span");
+        badge.className = "slot-spec-num";
+        badge.textContent =
+          state.layout === "postage6" ? `0${i + 1}¢` : state.layout === "film6" ? `0${i + 1}A` : `FIG. ${romans[i]}`;
+        slot.appendChild(badge);
+      }
+      slot.addEventListener("click", () => {
+        if (!state.isCapturing && !state.pendingReview) {
+          switchDock("camera");
+          captureIntoSlot(i);
+        }
+      });
+      photoSlotsEl.appendChild(slot);
+    }
+
+    const filled = state.usingSamplePreview ? 0 : state.photos.filter(Boolean).length;
+    slotStatusBadge.textContent = state.usingSamplePreview ? `PREVIEW` : `${Math.min(filled, count)} / ${count}`;
+    gifStatusPill.hidden = !state.liveClips.some((c) => Array.isArray(c) && c.length > 2);
+    updateShutterButtonLabel();
+  }
+
+  // =========================================================================
+  // Camera + 5s Countdown + Last 3s Live GIF Capture
+  // =========================================================================
+  async function startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      showToast("Camera Unavailable", "Use Upload or Demo shots.");
+      return false;
+    }
+    if (state.stream) {
+      state.stream.getTracks().forEach((t) => t.stop());
+      state.stream = null;
+    }
+    try {
+      state.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false
+      });
+      cameraVideo.srcObject = state.stream;
+      cameraPlaceholder.hidden = true;
+      showToast("Camera Active", "5s timer • Last 3s records Live GIF!");
+      return true;
+    } catch {
+      showToast("Camera Blocked", "Use Upload or Demo shots instead.");
+      return false;
+    }
+  }
+
+  document.getElementById("startCameraBtn").addEventListener("click", startCamera);
+  document.getElementById("flipCameraBtn").addEventListener("click", async () => {
+    state.facingMode = state.facingMode === "user" ? "environment" : "user";
+    state.mirrored = state.facingMode === "user";
+    document.getElementById("mirrorToggle").checked = state.mirrored;
+    viewfinderShell.classList.toggle("is-mirrored", state.mirrored);
+    if (state.stream) await startCamera();
+  });
+
+  function triggerFlash() {
+    shutterFlash.classList.add("is-flashing");
+    requestAnimationFrame(() => setTimeout(() => shutterFlash.classList.remove("is-flashing"), 65));
+  }
+
+  function grabVideoFrame(maxDim = 960, quality = 0.9) {
+    if (!state.stream || cameraVideo.readyState < 2) return null;
+    const vw = cameraVideo.videoWidth || 960;
+    const vh = cameraVideo.videoHeight || 720;
+    const ratio = Math.min(1, maxDim / Math.max(vw, vh));
+    const cw = Math.round(vw * ratio);
+    const ch = Math.round(vh * ratio);
+    const c = document.createElement("canvas");
+    c.width = cw;
+    c.height = ch;
+    const ctx = c.getContext("2d");
+    if (state.mirrored) {
+      ctx.translate(cw, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(cameraVideo, 0, 0, cw, ch);
+    return c.toDataURL("image/jpeg", quality);
+  }
+
+  function run5sCaptureWith3sGif() {
+    return new Promise((resolve) => {
+      const clipFrames = [];
+      let secondsLeft = 5;
+      let recInterval = null;
+
+      countdownOverlay.hidden = false;
+      countdownNumber.textContent = "5";
+      countdownSub.textContent = "GET READY";
+      gifRecBadge.hidden = true;
+
+      const tick = setInterval(() => {
+        secondsLeft -= 1;
+        if (secondsLeft === 3) {
+          gifRecBadge.hidden = false;
+          countdownSub.textContent = "● RECORDING 3s GIF";
+          const first = grabVideoFrame(320, 0.72);
+          if (first) clipFrames.push(first);
+          recInterval = setInterval(() => {
+            const f = grabVideoFrame(320, 0.72);
+            if (f && clipFrames.length < 13) clipFrames.push(f);
+          }, 240);
+        }
+
+        if (secondsLeft <= 0) {
+          clearInterval(tick);
+          if (recInterval) clearInterval(recInterval);
+          countdownOverlay.hidden = true;
+          gifRecBadge.hidden = true;
+          triggerFlash();
+          const still = grabVideoFrame(1080, 0.92);
+          if (still) clipFrames.push(grabVideoFrame(320, 0.75) || still);
+          resolve({ still, clipFrames });
+        } else {
+          countdownNumber.textContent = String(secondsLeft);
+        }
+      }, 1000);
+    });
+  }
+
+  function showShotReview(slotIndex, still, clipFrames) {
+    const maxSlots = LAYOUT_MAP[state.layout].slots;
+    state.pendingReview = { slotIndex, still, clipFrames };
+    state.photos[slotIndex] = still;
+    state.liveClips[slotIndex] = clipFrames;
+    renderPhotoSlots();
+
+    shotReviewImg.src = still;
+    shotReviewImg.style.filter = FILTERS[state.filter] || "none";
+    shotReviewLabel.textContent = `SHOT ${slotIndex + 1} / ${maxSlots}`;
+    doneShotBtn.textContent = slotIndex + 1 < maxSlots ? `Done → Shot ${slotIndex + 2}` : "Done ✓ Finish";
+    shotReviewOverlay.hidden = false;
+  }
+
+  function hideShotReview() {
+    state.pendingReview = null;
+    shotReviewOverlay.hidden = true;
+  }
+
+  async function captureIntoSlot(slotIndex) {
+    if (state.isCapturing) return;
+    if (!state.stream) {
+      const ok = await startCamera();
+      if (!ok) return;
+    }
+
+    // Automatically switch off Sample Preview the moment user starts taking real photos
+    if (state.usingSamplePreview) {
+      state.usingSamplePreview = false;
+      state.photos = [];
+      state.liveClips = [];
+      renderPhotoSlots();
+    }
+
+    hideShotReview();
+    state.isCapturing = true;
+    state.activeSlotIndex = slotIndex;
+    const { still, clipFrames } = await run5sCaptureWith3sGif();
+    state.isCapturing = false;
+
+    if (still) {
+      showShotReview(slotIndex, still, clipFrames);
+    }
+  }
+
+  retakeShotBtn.addEventListener("click", () => {
+    if (!state.pendingReview || state.isCapturing) return;
+    const idx = state.pendingReview.slotIndex;
+    captureIntoSlot(idx);
+  });
+
+  doneShotBtn.addEventListener("click", () => {
+    if (!state.pendingReview || state.isCapturing) return;
+    const maxSlots = LAYOUT_MAP[state.layout].slots;
+    const nextIdx = state.pendingReview.slotIndex + 1;
+    hideShotReview();
+
+    if (nextIdx < maxSlots) {
+      state.activeSlotIndex = nextIdx;
+      updateShutterButtonLabel();
+      captureIntoSlot(nextIdx);
+    } else {
+      state.activeSlotIndex = maxSlots;
+      updateShutterButtonLabel();
+      showToast("All Shots Done!", "Customize frame, stickers, or Save PNG/GIF.");
+    }
+  });
+
+  snapOneBtn.addEventListener("click", async () => {
+    if (state.isCapturing || state.pendingReview) return;
+    const maxSlots = LAYOUT_MAP[state.layout].slots;
+    const targetIdx = state.usingSamplePreview || state.activeSlotIndex >= maxSlots ? 0 : state.activeSlotIndex;
+    if (targetIdx === 0 && !state.usingSamplePreview && state.activeSlotIndex >= maxSlots) {
+      state.photos = [];
+      state.liveClips = [];
+    }
+    await captureIntoSlot(targetIdx);
+  });
+
+  document.getElementById("uploadPhotosInput").addEventListener("change", (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 6);
+    if (!files.length) return;
+    Promise.all(
+      files.map(
+        (file) =>
+          new Promise((resolve) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(fr.result);
+            fr.readAsDataURL(file);
+          })
+      )
+    ).then((urls) => {
+      hideShotReview();
+      state.usingSamplePreview = false;
+      state.photos = urls;
+      state.liveClips = [];
+      state.activeSlotIndex = urls.length;
+      renderPhotoSlots();
+      showToast("Uploaded", `Loaded ${urls.length} photo(s).`);
+    });
+    e.target.value = "";
+  });
+
+  // Rich Aesthetic Editorial Sample Preview Photos (Shown ONLY before user takes/uploads real photos)
+  function generateSamplePreviewPhotos() {
+    const scenes = [
+      { bg: ["#f8dfe6", "#fff6f8"], skin: "#f4cbb8", hair: "#4a322c", outfit: "#d68fa0", acc: "#f9c6d4", label: "PORTRAIT 01" },
+      { bg: ["#dfeee3", "#f7fcf8"], skin: "#efc4ae", hair: "#3d2d28", outfit: "#6c967a", acc: "#c5e2cc", label: "PORTRAIT 02" },
+      { bg: ["#dfeafa", "#f6faff"], skin: "#f5d0bc", hair: "#5c4034", outfit: "#6b8fd4", acc: "#bdd5f7", label: "PORTRAIT 03" },
+      { bg: ["#fae6d2", "#fffaf2"], skin: "#ecc0a8", hair: "#3b2822", outfit: "#d98964", acc: "#f6cfa8", label: "PORTRAIT 04" },
+      { bg: ["#ebe1fa", "#faf7ff"], skin: "#f4cbb8", hair: "#47313d", outfit: "#9b7ec9", acc: "#d7c5f4", label: "PORTRAIT 05" },
+      { bg: ["#f7ecd6", "#fffdf5"], skin: "#f0c6b0", hair: "#523a2c", outfit: "#c9a059", acc: "#f2dc9b", label: "PORTRAIT 06" }
+    ];
+
+    state.samplePhotos = scenes.map((s, idx) => {
+      const c = document.createElement("canvas");
+      c.width = 800;
+      c.height = 600;
+      const ctx = c.getContext("2d");
+
+      // Soft studio backdrop gradient
+      const g = ctx.createLinearGradient(0, 0, 800, 600);
+      g.addColorStop(0, s.bg[0]);
+      g.addColorStop(1, s.bg[1]);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 800, 600);
+
+      // Sunlit window bokeh circle
+      ctx.fillStyle = s.acc;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.arc(210 + idx * 55, 175, 165, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Stylized editorial illustrated portrait (head, hair, shoulders, warm smile)
+      const cx = 400 + (idx % 2 === 0 ? -16 : 16);
+      // Hair back
+      ctx.fillStyle = s.hair;
+      ctx.beginPath();
+      ctx.ellipse(cx, 255, 108, 128, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shoulders / outfit
+      ctx.fillStyle = s.outfit;
+      ctx.beginPath();
+      ctx.ellipse(cx, 545, 195, 165, 0, Math.PI, 0);
+      ctx.fill();
+
+      // Collar detail
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(cx - 58, 412);
+      ctx.lineTo(cx, 466);
+      ctx.lineTo(cx + 58, 412);
+      ctx.closePath();
+      ctx.fill();
+
+      // Neck & Face
+      ctx.fillStyle = s.skin;
+      ctx.fillRect(cx - 26, 336, 52, 74);
+      ctx.beginPath();
+      ctx.ellipse(cx, 268, 84, 96, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soft bangs
+      ctx.fillStyle = s.hair;
+      ctx.beginPath();
+      ctx.arc(cx, 232, 86, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.fill();
+
+      // Gentle eyes, blush & smile
+      ctx.fillStyle = "#3a2824";
+      ctx.beginPath();
+      ctx.arc(cx - 28, 272, 6, 0, Math.PI * 2);
+      ctx.arc(cx + 28, 272, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(232, 130, 148, 0.42)";
+      ctx.beginPath();
+      ctx.ellipse(cx - 44, 294, 15, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 44, 294, 15, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#5c3932";
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(cx, 298, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      // Delicate sunlight beams
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
+      ctx.lineWidth = 26;
+      ctx.beginPath();
+      ctx.moveTo(120, 0);
+      ctx.lineTo(360, 600);
+      ctx.moveTo(480, 0);
+      ctx.lineTo(720, 600);
+      ctx.stroke();
+
+      return c.toDataURL("image/jpeg", 0.9);
+    });
+  }
+
+  document.getElementById("demoShotsBtn").addEventListener("click", () => {
+    hideShotReview();
+    state.usingSamplePreview = true;
+    state.photos = [];
+    state.liveClips = [];
+    state.activeSlotIndex = 0;
+    renderPhotoSlots();
+    showToast("Sample Preview", "Showing editorial sample previews.");
+  });
+
+  document.getElementById("clearShotsBtn").addEventListener("click", () => {
+    hideShotReview();
+    state.usingSamplePreview = false;
+    state.photos = [];
+    state.liveClips = [];
+    state.activeSlotIndex = 0;
+    renderPhotoSlots();
+  });
+
+  // =========================================================================
+  // 26 Refined Stickers + Truly Randomized "Auto Sticker" Generator
+  // =========================================================================
+  const stickerCatalog = Array.isArray(window.PETAL_STICKERS) ? window.PETAL_STICKERS : [];
+  let activeStickerCategory = "all";
+
+  function renderStickerTray() {
+    stickerTray.innerHTML = "";
+    const filtered =
+      activeStickerCategory === "all"
+        ? stickerCatalog
+        : stickerCatalog.filter((s) => s.category === activeStickerCategory);
+
+    filtered.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ornament-btn";
+      const img = document.createElement("img");
+      img.src = item.src;
+      img.alt = item.name;
+      const label = document.createElement("span");
+      label.textContent = item.name;
+      btn.append(img, label);
+      btn.addEventListener("click", () => {
+        createSticker(item.src, 18 + Math.random() * 64, 15 + Math.random() * 70, 76, Math.round((Math.random() - 0.5) * 28));
+      });
+      stickerTray.appendChild(btn);
+    });
+  }
+
+  document.querySelectorAll("[data-sticker-cat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeStickerCategory = btn.dataset.stickerCat;
+      document.querySelectorAll("[data-sticker-cat]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      renderStickerTray();
+    });
+  });
+
+  function createSticker(src, xPct, yPct, size = 76, angle = 0) {
+    const id = `orn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    state.stickers.push({ id, src, xPct, yPct, size, angle });
+    renderStickers();
+    selectSticker(id);
+  }
+
+  function selectSticker(id) {
+    state.selectedStickerId = id;
+    const item = state.stickers.find((s) => s.id === id);
+    document.querySelectorAll(".placed-sticker").forEach((el) => el.classList.toggle("is-selected", el.dataset.stickerId === id));
+    if (item) {
+      stickerInspector.hidden = false;
+      stickerSizeSlider.value = String(item.size);
+      stickerAngleSlider.value = String(item.angle);
+    } else {
+      stickerInspector.hidden = true;
+    }
+  }
+
+  function renderStickers() {
+    stickerLayer.innerHTML = "";
+    state.stickers.forEach((item) => {
+      const wrap = document.createElement("div");
+      wrap.className = "placed-sticker";
+      wrap.dataset.stickerId = item.id;
+      if (item.id === state.selectedStickerId) wrap.classList.add("is-selected");
+      wrap.style.left = `${item.xPct}%`;
+      wrap.style.top = `${item.yPct}%`;
+      wrap.style.width = `${item.size}px`;
+      wrap.style.transform = `translate(-50%, -50%) rotate(${item.angle}deg)`;
+
+      const img = document.createElement("img");
+      img.src = item.src;
+      img.alt = "Editorial sticker";
+      img.draggable = false;
+      wrap.appendChild(img);
+
+      wrap.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        selectSticker(item.id);
+        wrap.setPointerCapture(e.pointerId);
+        const stripRect = boothStrip.getBoundingClientRect();
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origX = item.xPct;
+        const origY = item.yPct;
+
+        const onMove = (ev) => {
+          item.xPct = Math.max(-6, Math.min(106, origX + ((ev.clientX - startX) / stripRect.width) * 100));
+          item.yPct = Math.max(-6, Math.min(106, origY + ((ev.clientY - startY) / stripRect.height) * 100));
+          wrap.style.left = `${item.xPct}%`;
+          wrap.style.top = `${item.yPct}%`;
+        };
+        const onUp = () => {
+          wrap.removeEventListener("pointermove", onMove);
+          wrap.removeEventListener("pointerup", onUp);
+          wrap.removeEventListener("pointercancel", onUp);
+        };
+        wrap.addEventListener("pointermove", onMove);
+        wrap.addEventListener("pointerup", onUp);
+        wrap.addEventListener("pointercancel", onUp);
+      });
+
+      stickerLayer.appendChild(wrap);
+    });
+  }
+
+  stickerSizeSlider.addEventListener("input", () => {
+    const item = state.stickers.find((s) => s.id === state.selectedStickerId);
+    if (!item) return;
+    item.size = Number(stickerSizeSlider.value);
+    const el = stickerLayer.querySelector(`[data-sticker-id="${item.id}"]`);
+    if (el) el.style.width = `${item.size}px`;
+  });
+
+  stickerAngleSlider.addEventListener("input", () => {
+    const item = state.stickers.find((s) => s.id === state.selectedStickerId);
+    if (!item) return;
+    item.angle = Number(stickerAngleSlider.value);
+    const el = stickerLayer.querySelector(`[data-sticker-id="${item.id}"]`);
+    if (el) el.style.transform = `translate(-50%, -50%) rotate(${item.angle}deg)`;
+  });
+
+  deleteStickerBtn.addEventListener("click", () => {
+    state.stickers = state.stickers.filter((s) => s.id !== state.selectedStickerId);
+    selectSticker(null);
+    renderStickers();
+  });
+
+  document.getElementById("clearStickersBtn").addEventListener("click", () => {
+    state.stickers = [];
+    selectSticker(null);
+    renderStickers();
+  });
+
+  // Randomized Auto Sticker: fresh unique combination & safe margin zones every click!
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function randomizeAutoStickers(silent = false) {
+    if (!stickerCatalog.length) return;
+    const safeZones = [
+      { xMin: 5, xMax: 15, yMin: 6, yMax: 16 },
+      { xMin: 85, xMax: 96, yMin: 6, yMax: 16 },
+      { xMin: 4, xMax: 13, yMin: 30, yMax: 46 },
+      { xMin: 87, xMax: 96, yMin: 34, yMax: 52 },
+      { xMin: 5, xMax: 15, yMin: 64, yMax: 80 },
+      { xMin: 85, xMax: 96, yMin: 66, yMax: 84 },
+      { xMin: 42, xMax: 58, yMin: 4, yMax: 10 },
+      { xMin: 74, xMax: 92, yMin: 88, yMax: 95 }
+    ];
+
+    const pickedZones = shuffleArray(safeZones).slice(0, 5 + Math.floor(Math.random() * 2)); // 5 or 6 stickers
+    const pickedStickers = shuffleArray(stickerCatalog).slice(0, pickedZones.length);
+
+    state.stickers = pickedStickers.map((stk, i) => {
+      const z = pickedZones[i];
+      const xPct = +(z.xMin + Math.random() * (z.xMax - z.xMin)).toFixed(1);
+      const yPct = +(z.yMin + Math.random() * (z.yMax - z.yMin)).toFixed(1);
+      const size = Math.round(58 + Math.random() * 30);
+      const angle = Math.round((Math.random() - 0.5) * 38);
+      return { id: `auto_${Date.now()}_${i}`, src: stk.src, xPct, yPct, size, angle };
+    });
+
+    selectSticker(null);
+    renderStickers();
+    if (!silent) showToast("Auto Sticker", `Shuffled ${state.stickers.length} fresh ornaments!`);
+  }
+
+  document.getElementById("autoDecorateBtn").addEventListener("click", () => randomizeAutoStickers(false));
+  document.getElementById("drawerAutoStickerBtn").addEventListener("click", () => randomizeAutoStickers(false));
+
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".placed-sticker") && !e.target.closest("#stickerInspector")) selectSticker(null);
+  });
+
+  // =========================================================================
+  // Sculptural Frame-Aware Composite Renderer (16 Frames -> PNG & Live GIF)
+  // =========================================================================
+  const imgCache = new Map();
+  function loadImage(src) {
+    if (imgCache.has(src)) return imgCache.get(src);
+    const p = new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+    imgCache.set(src, p);
+    return p;
+  }
+
+  function traceSlotPath(ctx, layoutKey, idx, x, y, w, h, scale) {
+    ctx.beginPath();
+    const isArch =
+      (layoutKey === "botanical6" && idx === 0) ||
+      (layoutKey === "collage5" && idx === 0) ||
+      (layoutKey === "ribbon6" && (idx === 0 || idx === 3 || idx === 4)) ||
+      (layoutKey === "celestial3" && idx === 1) ||
+      (layoutKey === "strip4" && idx === 0) ||
+      (layoutKey === "duet2" && idx === 0) ||
+      layoutKey === "window3";
+
+    const isOval =
+      (layoutKey === "botanical6" && idx === 4) ||
+      (layoutKey === "ribbon6" && (idx === 1 || idx === 2 || idx === 5)) ||
+      (layoutKey === "mirror4" && idx === 2) ||
+      (layoutKey === "celestial3" && idx === 0);
+
+    const isPill =
+      (layoutKey === "celestial3" && idx === 2) ||
+      (layoutKey === "gallery5" && idx === 2) ||
+      (layoutKey === "collage5" && idx === 3);
+
+    if (isOval) {
+      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    } else if (isArch) {
+      const rTop = Math.min(w / 2, h * 0.45);
+      ctx.moveTo(x, y + rTop);
+      ctx.arc(x + w / 2, y + rTop, w / 2, Math.PI, 0, false);
+      ctx.lineTo(x + w, y + h - 8 * scale);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - 8 * scale, y + h);
+      ctx.lineTo(x + 8 * scale, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - 8 * scale);
+      ctx.closePath();
+    } else if (isPill) {
+      ctx.roundRect(x, y, w, h, h / 2);
+    } else if (layoutKey === "mirror4" && idx === 0) {
+      ctx.roundRect(x, y, w, h, [80 * scale, 14 * scale, 14 * scale, 14 * scale]);
+    } else if (layoutKey === "mirror4" && idx === 1) {
+      ctx.roundRect(x, y, w, h, [14 * scale, 80 * scale, 14 * scale, 14 * scale]);
+    } else if (layoutKey === "mirror4" && idx === 3) {
+      ctx.roundRect(x, y, w, h, [14 * scale, 14 * scale, 52 * scale, 14 * scale]);
+    } else {
+      ctx.roundRect(x, y, w, h, 8 * scale);
+    }
+  }
+
+  async function drawCoverPhoto(ctx, dataUrl, ix, iy, iw, ih, zoom = 1) {
+    try {
+      const img = await loadImage(dataUrl);
+      ctx.save();
+      ctx.filter = FILTERS[state.filter] || "none";
+      const imgRatio = img.width / img.height;
+      const boxRatio = iw / ih;
+      let dw = iw * zoom;
+      let dh = ih * zoom;
+      if (imgRatio > boxRatio) dw = dh * imgRatio;
+      else dh = dw / imgRatio;
+      ctx.drawImage(img, ix - (dw - iw) / 2, iy - (dh - ih) / 2, dw, dh);
+      ctx.restore();
+    } catch {
+      // Ignore
+    }
+  }
+
+  async function renderStripToCanvas(targetCanvas, scale, photoUrlsOverride = null, zoomPulse = 1) {
+    const theme = THEME_MAP[state.theme];
+    const stripRect = boothStrip.getBoundingClientRect();
+    const W = Math.round(stripRect.width * scale);
+    const H = Math.round(stripRect.height * scale);
+
+    targetCanvas.width = W;
+    targetCanvas.height = H;
+    const ctx = targetCanvas.getContext("2d");
+
+    ctx.fillStyle = theme.printBg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Refined Frame Linework & Decorative Borders
+    if (["botanical6", "gallery5", "window3", "duet2", "magazine4", "staircase6"].includes(state.layout)) {
+      ctx.strokeStyle = theme.gold;
+      ctx.lineWidth = 1.4 * scale;
+      ctx.strokeRect(7 * scale, 7 * scale, W - 14 * scale, H - 14 * scale);
+      ctx.strokeStyle = theme.printLine;
+      ctx.lineWidth = 1 * scale;
+      ctx.strokeRect(11 * scale, 11 * scale, W - 22 * scale, H - 22 * scale);
+    } else if (state.layout === "vintage4") {
+      ctx.strokeStyle = theme.gold;
+      ctx.lineWidth = 1.8 * scale;
+      ctx.strokeRect(8 * scale, 8 * scale, W - 16 * scale, H - 16 * scale);
+      ctx.strokeStyle = theme.printLine;
+      ctx.lineWidth = 1.2 * scale;
+      ctx.strokeRect(13 * scale, 13 * scale, W - 26 * scale, H - 26 * scale);
+    } else if (state.layout === "ribbon6") {
+      ctx.strokeStyle = theme.printAccent;
+      ctx.lineWidth = 2 * scale;
+      ctx.setLineDash([3 * scale, 4 * scale]);
+      ctx.strokeRect(4 * scale, 4 * scale, W - 8 * scale, H - 8 * scale);
+      ctx.setLineDash([]);
+      ctx.strokeStyle = theme.gold;
+      ctx.lineWidth = 1 * scale;
+      ctx.strokeRect(9 * scale, 9 * scale, W - 18 * scale, H - 18 * scale);
+    } else if (state.layout === "film6") {
+      ctx.fillStyle = "#ffffff";
+      for (let y = 14 * scale; y < H - 10 * scale; y += 24 * scale) {
+        ctx.beginPath();
+        ctx.arc(10 * scale, y, 4.2 * scale, 0, Math.PI * 2);
+        ctx.arc(W - 10 * scale, y, 4.2 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (state.layout === "polaroid4") {
+      ctx.fillStyle = theme.slotBg;
+      const sq = 12 * scale;
+      for (let x = 0; x < W; x += sq * 2) ctx.fillRect(x, 0, sq, H);
+      for (let y = 0; y < H; y += sq * 2) ctx.fillRect(0, y, W, sq);
+    } else if (state.layout === "ticket4") {
+      ctx.strokeStyle = theme.printAccent;
+      ctx.lineWidth = 1.5 * scale;
+      ctx.setLineDash([5 * scale, 5 * scale]);
+      ctx.beginPath();
+      ctx.moveTo(14 * scale, H * 0.72);
+      ctx.lineTo(W - 14 * scale, H * 0.72);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Typography
+    ctx.fillStyle = theme.printAccent;
+    ctx.font = `500 ${9.5 * scale}px monospace`;
+    ctx.textAlign = state.layout === "celestial3" ? "center" : "left";
+    ctx.fillText(theme.tag, state.layout === "celestial3" ? W / 2 : 18 * scale, 25 * scale);
+    if (state.layout !== "celestial3") {
+      ctx.textAlign = "right";
+      ctx.fillText(stripDate.textContent, W - 18 * scale, 25 * scale);
+    }
+
+    if (state.layout === "magazine4") {
+      ctx.fillStyle = theme.printFg;
+      ctx.font = `400 ${50 * scale}px "Instrument Serif", Georgia, serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("ATELIER", W / 2, 72 * scale);
+    }
+
+    ctx.fillStyle = theme.printFg;
+    ctx.font = `italic 600 ${17 * scale}px "Cormorant Garamond", Georgia, serif`;
+    ctx.textAlign = state.layout === "celestial3" ? "center" : "left";
+    ctx.fillText(stripCaptionPreview.textContent, state.layout === "celestial3" ? W / 2 : 18 * scale, H - 17 * scale);
+
+    // Slots
+    const slotEls = Array.from(photoSlotsEl.querySelectorAll(".photo-slot"));
+    const photosToDraw = photoUrlsOverride || getActivePhotoList();
+
+    for (let i = 0; i < slotEls.length; i++) {
+      const el = slotEls[i];
+      const prevT = el.style.transform;
+      el.style.transform = "none";
+      const r = el.getBoundingClientRect();
+      el.style.transform = prevT;
+
+      const x = (r.left - stripRect.left) * scale;
+      const y = (r.top - stripRect.top) * scale;
+      const sw = r.width * scale;
+      const sh = r.height * scale;
+
+      ctx.save();
+      if (state.layout === "polaroid4") {
+        const ang = [-2.4, 2.1, 1.8, -2.0][i] || 0;
+        ctx.translate(x + sw / 2, y + sh / 2);
+        ctx.rotate((ang * Math.PI) / 180);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
+        if (photosToDraw[i]) {
+          await drawCoverPhoto(ctx, photosToDraw[i], -sw / 2 + 6 * scale, -sh / 2 + 6 * scale, sw - 12 * scale, sh - 26 * scale, zoomPulse);
+        }
+      } else {
+        traceSlotPath(ctx, state.layout, i, x, y, sw, sh, scale);
+        ctx.fillStyle = theme.slotBg;
+        ctx.fill();
+        if (photosToDraw[i]) {
+          ctx.save();
+          traceSlotPath(ctx, state.layout, i, x, y, sw, sh, scale);
+          ctx.clip();
+          await drawCoverPhoto(ctx, photosToDraw[i], x, y, sw, sh, zoomPulse);
+          ctx.restore();
+        }
+        traceSlotPath(ctx, state.layout, i, x, y, sw, sh, scale);
+        ctx.strokeStyle = state.layout === "duet2" && i === 1 ? theme.printBg : "#ffffff";
+        ctx.lineWidth = (state.layout === "duet2" && i === 1 ? 4 : 2.2) * scale;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Stickers
+    for (const item of state.stickers) {
+      try {
+        const img = await loadImage(item.src);
+        const cx = (item.xPct / 100) * W;
+        const cy = (item.yPct / 100) * H;
+        const drawW = item.size * scale;
+        const drawH = drawW * ((img.naturalHeight || 160) / Math.max(1, img.naturalWidth || 160));
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate((item.angle * Math.PI) / 180);
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1800);
+  }
+
+  async function exportPng() {
+    selectSticker(null);
+    await renderStripToCanvas(exportCanvas, 2.4);
+    const filename = `atelier-fleur-${state.theme}-${state.layout}-${Date.now()}.png`;
+    if (exportCanvas.toBlob) {
+      exportCanvas.toBlob((blob) => {
+        if (blob) downloadBlob(blob, filename);
+        showToast("PNG Saved", filename);
+      }, "image/png");
+    }
+  }
+
+  async function exportLiveGif() {
+    selectSticker(null);
+    gifProgressText.textContent = "RENDERING 3s LIVE GIF...";
+    showToast("Rendering GIF", "Compositing 3-second motion strip...");
+
+    const tempCanvas = document.createElement("canvas");
+    const stripRect = boothStrip.getBoundingClientRect();
+    const gifScale = Math.min(1.05, 340 / Math.max(200, stripRect.width));
+    const slotCount = LAYOUT_MAP[state.layout].slots;
+
+    const maxClipLen = Math.max(
+      10,
+      ...state.liveClips.slice(0, slotCount).map((c) => (Array.isArray(c) ? c.length : 0))
+    );
+    const totalFrames = Math.min(12, maxClipLen);
+    const rgbaFrames = [];
+
+    for (let f = 0; f < totalFrames; f++) {
+      const framePhotos = [];
+      for (let s = 0; s < slotCount; s++) {
+        const clip = state.liveClips[s];
+        if (Array.isArray(clip) && clip.length > 0) {
+          const idx = Math.floor((f / totalFrames) * clip.length) % clip.length;
+          framePhotos.push(clip[idx]);
+        } else {
+          framePhotos.push(getActivePhotoList()[s] || null);
+        }
+      }
+      const hasAnyLive = state.liveClips.some((c) => Array.isArray(c) && c.length > 1);
+      const zoomPulse = hasAnyLive ? 1 : 1 + Math.sin((f / totalFrames) * Math.PI * 2) * 0.035;
+
+      await renderStripToCanvas(tempCanvas, gifScale, framePhotos, zoomPulse);
+      const ctx = tempCanvas.getContext("2d", { willReadFrequently: true });
+      rgbaFrames.push(ctx.getImageData(0, 0, tempCanvas.width, tempCanvas.height).data);
+    }
+
+    const gifBlob = window.SimpleGIF.encodeGIF(rgbaFrames, tempCanvas.width, tempCanvas.height, 22);
+    const filename = `atelier-fleur-live-${state.theme}-${state.layout}-${Date.now()}.gif`;
+    downloadBlob(gifBlob, filename);
+    gifProgressText.textContent = "GIF SAVED!";
+    showToast("Live GIF Saved!", filename);
+    setTimeout(() => {
+      gifProgressText.textContent = "";
+    }, 3000);
+  }
+
+  // =========================================================================
+  // Native Top-Layer Export Modal with closedby & discrete exit fallbacks
+  // =========================================================================
+  let supportsDisplayTransition;
+  function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) return false;
+    const probe = document.createElement("div");
+    probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = "none";
+    supportsDisplayTransition = getComputedStyle(probe).display === "block";
+    probe.remove();
+    return supportsDisplayTransition;
+  }
+
+  function supportsTopLayerExit() {
+    return window.CSS?.supports?.("overlay", "auto") && canTransitionDisplay();
+  }
+
+  async function closeTopLayer(dialogEl) {
+    if (!dialogEl.open) return;
+    if (!supportsTopLayerExit()) {
+      dialogEl.setAttribute("data-closing", "");
+      const animations = dialogEl.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 1500))
+        ]);
+      }
+      if (!dialogEl.hasAttribute("data-closing")) return;
+      dialogEl.removeAttribute("data-closing");
+    }
+    dialogEl.close();
+  }
+
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    exportDialog.addEventListener("click", (event) => {
+      if (event.target !== exportDialog) return;
+      const rect = exportDialog.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) closeTopLayer(exportDialog);
+    });
+  }
+
+  exportDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeTopLayer(exportDialog);
+  });
+
+  document.getElementById("openExportBtn").addEventListener("click", async () => {
+    selectSticker(null);
+    await renderStripToCanvas(exportCanvas, 2.2);
+    exportDialog.showModal();
+  });
+
+  document.getElementById("closeExportBtn").addEventListener("click", () => closeTopLayer(exportDialog));
+  document.getElementById("quickDownloadBtn").addEventListener("click", exportPng);
+  document.getElementById("downloadPngBtn").addEventListener("click", exportPng);
+  document.getElementById("downloadGifBtn").addEventListener("click", exportLiveGif);
+  document.getElementById("modalGifBtn").addEventListener("click", exportLiveGif);
+
+  // =========================================================================
+  // Boot Studio
+  // =========================================================================
+  renderPaletteMenu();
+  renderFrameCatalog();
+  renderFilterBar();
+  renderStickerTray();
+  generateSamplePreviewPhotos();
+  setTheme("porcelain");
+  setFilter("cream");
+  setLayout("botanical6");
+  randomizeAutoStickers(true);
+})();

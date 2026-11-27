@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="porcelain">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Atelier Fleur — Mobile Editorial Photobooth &amp; Live GIF</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="gallery-bg" aria-hidden="true"></div>
+  <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
+
+  <!-- COMPACT MOBILE-FIRST TOP BAR WITH SINGLE PALETTE DROPDOWN -->
+  <header class="top-nav">
+    <div class="brand-lockup">
+      <h1 class="brand-name">Atelier <em>Fleur</em></h1>
+      <span class="slot-pill" id="slotStatusBadge">0 / 6</span>
+    </div>
+
+    <div class="nav-right">
+      <div class="palette-dropdown" id="paletteDropdown">
+        <button
+          type="button"
+          class="palette-trigger"
+          id="paletteTrigger"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+        >
+          <span class="swatch-dot" id="activePaletteDot"></span>
+          <span class="palette-label" id="activePaletteName">Porcelain</span>
+          <svg class="chev" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+            <path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="palette-menu" id="paletteMenu" role="listbox" aria-label="Color Palettes" hidden></div>
+      </div>
+
+      <button type="button" class="nav-export-btn" id="openExportBtn">
+        Preview
+      </button>
+    </div>
+  </header>
+
+  <!-- CLEAR 4-STEP INTERACTIVE UX GUIDE STRIP -->
+  <div class="quick-steps" role="navigation" aria-label="How to use steps">
+    <button type="button" class="step-pill is-active" data-step-jump="camera"><strong>1</strong> Photo</button>
+    <span class="step-arrow" aria-hidden="true">›</span>
+    <button type="button" class="step-pill" data-step-jump="frames"><strong>2</strong> Frame</button>
+    <span class="step-arrow" aria-hidden="true">›</span>
+    <button type="button" class="step-pill" data-step-jump="ornaments"><strong>3</strong> Sticker</button>
+    <span class="step-arrow" aria-hidden="true">›</span>
+    <button type="button" class="step-pill" data-step-jump="export"><strong>4</strong> Save</button>
+  </div>
+
+  <!-- MAIN APP WORKSPACE -->
+  <main class="app-shell">
+
+    <!-- CENTERPIECE PRINT CANVAS -->
+    <section class="stage-area" aria-labelledby="stage-heading">
+      <h2 id="stage-heading" class="sr-only">Live Photobooth Print Canvas</h2>
+
+      <div class="stage-meta-bar">
+        <span class="mono-index" id="hudFrameLabel">Herbarium VI • 6 Shots</span>
+        <div class="stage-mini-actions">
+          <span class="gif-ready-pill" id="gifStatusPill" hidden>● GIF READY</span>
+          <button type="button" class="mini-pill btn-accent-soft" id="autoDecorateBtn" title="Tap again for a fresh random sticker layout">
+            Auto Sticker
+          </button>
+          <button type="button" class="mini-pill" id="clearStickersBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="print-stage" id="printStage">
+        <div class="art-print layout-botanical6" id="boothStrip" data-layout="botanical6">
+          <div class="print-header">
+            <span class="print-kicker" id="stripThemeTag">PORCELAIN ROSE</span>
+            <span class="print-date" id="stripDate">2026.11.27</span>
+          </div>
+
+          <div class="print-masthead" id="printMasthead">ATELIER</div>
+
+          <div class="photo-slots" id="photoSlots"></div>
+
+          <div class="print-footer">
+            <span class="print-caption" id="stripCaptionPreview">petals in afternoon light</span>
+            <span class="print-edition">ED. 01/26</span>
+          </div>
+
+          <div class="sticker-layer" id="stickerLayer" aria-label="Sticker overlay"></div>
+        </div>
+      </div>
+
+      <p class="stage-ux-hint">Tap any photo to retake 1 slot • Tap <strong>Auto Sticker</strong> repeatedly to shuffle • Drag stickers freely</p>
+
+      <!-- Floating Ornament Inspector -->
+      <div class="ornament-inspector" id="stickerInspector" hidden>
+        <label class="insp-item">
+          <span class="mono-index">SIZE</span>
+          <input type="range" id="stickerSizeSlider" min="36" max="170" value="80" />
+        </label>
+        <label class="insp-item">
+          <span class="mono-index">TILT</span>
+          <input type="range" id="stickerAngleSlider" min="-180" max="180" value="0" />
+        </label>
+        <button type="button" class="mini-pill btn-danger" id="deleteStickerBtn">Remove</button>
+      </div>
+    </section>
+
+    <!-- STUDIO DRAWER PANELS -->
+    <aside class="studio-drawer" id="studioDrawer">
+
+      <!-- STEP 1: CAMERA & 16 FILTERS -->
+      <section class="drawer-pane is-active" id="pane-camera" data-pane="camera">
+        <div class="pane-header">
+          <div>
+            <span class="mono-index">STEP 1 • CAPTURE</span>
+            <h2 class="pane-title">Optics &amp; <em>5s Live GIF</em></h2>
+          </div>
+          <div class="cam-toggles">
+            <button type="button" class="mini-pill" id="flipCameraBtn" title="Switch Front/Back Camera">Flip Cam</button>
+            <label class="mirror-toggle">
+              <input type="checkbox" id="mirrorToggle" checked />
+              <span class="mono-index">Mirror</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="viewfinder-box" id="viewfinderShell">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+          <div class="viewfinder-standby" id="cameraPlaceholder">
+            <p class="standby-serif">5s countdown • Last 3s saved as Live GIF</p>
+            <button type="button" class="pill-btn btn-ink" id="startCameraBtn">Activate Camera</button>
+          </div>
+
+          <div class="vf-top-badges" aria-hidden="true">
+            <span class="vf-badge" id="hudFilterLabel">Alabaster</span>
+            <span class="vf-badge rec-badge" id="gifRecBadge" hidden>● REC GIF (3s)</span>
+          </div>
+
+          <div class="countdown-overlay" id="countdownOverlay" aria-live="assertive" hidden>
+            <span id="countdownNumber">5</span>
+            <small id="countdownSub">GET READY</small>
+          </div>
+
+          <!-- Shot Review Overlay (Retake until satisfied, then Done -> Next) -->
+          <div class="shot-review-overlay" id="shotReviewOverlay" hidden>
+            <img id="shotReviewImg" alt="Captured shot preview" />
+            <div class="shot-review-bar">
+              <span class="review-label" id="shotReviewLabel">SHOT 1 / 6</span>
+              <div class="review-actions">
+                <button type="button" class="pill-btn btn-outline btn-sm" id="retakeShotBtn">Retake</button>
+                <button type="button" class="pill-btn btn-accent btn-sm" id="doneShotBtn">Done → Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="shutter-row">
+          <button type="button" class="pill-btn btn-accent" id="snapOneBtn">Start / Take Shot (5s)</button>
+          <label class="pill-btn btn-outline">
+            Upload
+            <input type="file" id="uploadPhotosInput" accept="image/*" multiple hidden />
+          </label>
+          <button type="button" class="pill-btn btn-ghost" id="demoShotsBtn">Sample Preview</button>
+          <button type="button" class="pill-btn btn-ghost" id="clearShotsBtn">Reset</button>
+        </div>
+
+        <div class="sub-block">
+          <span class="mono-index">SWIPE 16 FILTERS</span>
+          <div class="filter-ribbon" id="filterBar" role="group" aria-label="Color Filters"></div>
+        </div>
+      </section>
+
+      <!-- STEP 2: 16 SCULPTURAL FRAMES -->
+      <section class="drawer-pane" id="pane-frames" data-pane="frames" hidden>
+        <div class="pane-header">
+          <div>
+            <span class="mono-index">STEP 2 • LAYOUT</span>
+            <h2 class="pane-title">16 Sculptural <em>Frames</em></h2>
+          </div>
+          <span class="mono-index">2–6 SHOTS</span>
+        </div>
+
+        <div class="frame-catalog" id="frameCatalog" role="group" aria-label="Frame Layouts"></div>
+
+        <div class="sub-block">
+          <label for="stripCaptionInput" class="mono-index">CUSTOM CAPTION</label>
+          <input
+            id="stripCaptionInput"
+            type="text"
+            class="line-input"
+            value="petals in afternoon light"
+            maxlength="42"
+          />
+        </div>
+      </section>
+
+      <!-- STEP 3: 26 REFINED NO-BG STICKERS -->
+      <section class="drawer-pane" id="pane-ornaments" data-pane="ornaments" hidden>
+        <div class="pane-header">
+          <div>
+            <span class="mono-index">STEP 3 • DECORATE</span>
+            <h2 class="pane-title">Editorial <em>Stickers</em></h2>
+          </div>
+          <button type="button" class="mini-pill btn-accent-soft" id="drawerAutoStickerBtn">Auto Sticker</button>
+        </div>
+
+        <div class="ornament-cats" role="group" aria-label="Sticker Categories">
+          <button type="button" class="filter-pill is-active" data-sticker-cat="all">All (26)</button>
+          <button type="button" class="filter-pill" data-sticker-cat="botanical">Botanical</button>
+          <button type="button" class="filter-pill" data-sticker-cat="pearl">Pearl &amp; Glass</button>
+          <button type="button" class="filter-pill" data-sticker-cat="archival">Archival</button>
+        </div>
+
+        <div class="ornament-grid" id="stickerTray"></div>
+      </section>
+
+      <!-- STEP 4: SAVE PNG & LIVE GIF -->
+      <section class="drawer-pane" id="pane-export" data-pane="export" hidden>
+        <div class="pane-header">
+          <div>
+            <span class="mono-index">STEP 4 • DOWNLOAD</span>
+            <h2 class="pane-title">Save <em>Edition</em></h2>
+          </div>
+          <span class="mono-index">PNG + GIF</span>
+        </div>
+
+        <div class="export-cards">
+          <div class="export-option-card">
+            <span class="mono-index">STATIC HIGH-RES</span>
+            <h3>Archival Print (PNG)</h3>
+            <p>Crisp 2.4x studio composite with your frame, filter &amp; stickers.</p>
+            <button type="button" class="pill-btn btn-ink" id="quickDownloadBtn">Download PNG</button>
+          </div>
+
+          <div class="export-option-card">
+            <span class="mono-index">3-SECOND MOTION</span>
+            <h3>Live Motion Strip (GIF)</h3>
+            <p>Animated looping GIF from the last 3 seconds of each 5s shot.</p>
+            <button type="button" class="pill-btn btn-accent" id="downloadGifBtn">Render &amp; Save GIF</button>
+            <span class="mono-index gif-progress" id="gifProgressText"></span>
+          </div>
+        </div>
+
+        <details class="atelier-details">
+          <summary>Quick Usage Guide</summary>
+          <div class="details-body">
+            <p>
+              <strong>1.</strong> Open Camera and press <strong>Auto Burst</strong> (or Upload photos).<br />
+              <strong>2.</strong> Pick any of the <strong>16 frames</strong> and edit your caption.<br />
+              <strong>3.</strong> Tap <strong>Auto Sticker</strong> repeatedly for fresh random layouts, or pick from 26 stickers.<br />
+              <strong>4.</strong> Download your high-res <strong>PNG</strong> or 3s <strong>Live GIF</strong>.
+            </p>
+          </div>
+        </details>
+      </section>
+
+    </aside>
+  </main>
+
+  <!-- MOBILE-FIRST FIXED BOTTOM APP DOCK -->
+  <nav class="bottom-dock" aria-label="Studio Navigation">
+    <button type="button" class="dock-btn is-active" data-dock="camera">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>Camera</span>
+    </button>
+    <button type="button" class="dock-btn" data-dock="frames">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span>Frames</span>
+    </button>
+    <button type="button" class="dock-btn" data-dock="ornaments">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>
+      <span>Stickers</span>
+    </button>
+    <button type="button" class="dock-btn" data-dock="export">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Save</span>
+    </button>
+  </nav>
+
+  <!-- NATIVE TOP-LAYER PREVIEW DIALOG -->
+  <dialog id="exportDialog" class="atelier-dialog" closedby="any" aria-labelledby="exportDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <span class="mono-index">ARCHIVAL EDITION</span>
+        <h2 id="exportDialogTitle" class="pane-title">Print <em>Preview</em></h2>
+      </div>
+      <div class="export-preview-wrap">
+        <canvas id="exportCanvas"></canvas>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="pill-btn btn-outline" id="closeExportBtn">Close</button>
+        <button type="button" class="pill-btn btn-accent" id="modalGifBtn">Save GIF</button>
+        <button type="button" class="pill-btn btn-ink" id="downloadPngBtn">Save PNG</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="gif-encoder.js"></script>
+  <script src="stickers-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
